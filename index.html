@@ -46,6 +46,7 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 .cloudbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;margin-top:12px;background:#142238;border:1px solid var(--line);border-radius:14px}
 .cloudbar strong{color:var(--gold);font-size:13px}.cloudbar small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .cloudbar button{flex:none}.migration{border-color:#ba984d}button:disabled{opacity:.5;cursor:not-allowed}
+ .employee-list{display:grid;gap:9px;margin:13px 0}.employee-row{border:1px solid var(--line);border-radius:12px;background:#0d1a2b;padding:12px}.employee-row strong{font-size:14px;overflow-wrap:anywhere}.employee-row p{font-size:11px;color:var(--muted);margin:2px 0 9px;overflow-wrap:anywhere}.employee-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.employee-actions button,.employee-actions select{min-width:0;font-size:11px;flex:1}.employee-actions select{width:auto}.employee-actions .active-state{flex:0 0 auto}.employee-section label{display:block;font-size:11px;color:var(--muted);margin:6px 0 3px}.employee-section h3{margin:10px 0 6px;font-size:14px;color:var(--gold)}.employee-section form{display:grid;gap:8px}.cloudbar .cloudbuttons{display:grid;gap:5px;flex:none}.reset-link{background:transparent!important;box-shadow:none!important;color:var(--muted);margin-top:2px!important;font-size:11px!important;text-decoration:underline}.employee-section details{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}.employee-section summary{color:var(--muted);font-size:12px;cursor:pointer}
 </style>
 </head>
 <body class="locked">
@@ -59,7 +60,9 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
   <input id="loginPassword" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور" required>
   <button id="loginBtn" class="green" type="submit" disabled>دخول</button>
  </form>
+ <button id="resetLoginBtn" class="reset-link" type="button">نسيت كلمة المرور؟</button>
  <p class="auth-msg" id="authMsg" role="status">جارٍ تهيئة الاتصال...</p>
+ <button id="cancelAuthBtn" class="secondary" type="button" hidden>تسجيل الخروج</button>
  <button id="retryAuthBtn" class="secondary" type="button" hidden onclick="location.reload()">إعادة المحاولة</button>
 </section>
 <div class="wrap">
@@ -74,7 +77,29 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  </div>
  <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
-<div class="cloudbar"><div><strong>حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><button class="secondary tiny" id="logoutBtn">خروج</button></div>
+<div class="cloudbar"><div><strong id="accountRole">حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><div class="cloudbuttons"><button class="gold tiny" id="staffBtn" hidden>الموظفون</button><button class="secondary tiny" id="logoutBtn">خروج</button></div></div>
+<section class="panel employee-section" id="staffPanel" hidden>
+ <div class="section-head"><h2>إدارة الموظفين</h2><button id="closeStaffBtn" class="secondary tiny">إغلاق</button></div>
+ <h3>إضافة موظف</h3>
+ <form id="createStaffForm">
+  <input id="staffName" maxlength="100" placeholder="اسم الموظف" required>
+  <input id="staffEmail" type="email" maxlength="250" dir="ltr" placeholder="البريد الإلكتروني للموظف" required>
+  <label for="staffBranch">فرع الموظف</label>
+  <select id="staffBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  <button id="createStaffBtn" type="submit" class="green">إنشاء حساب وإرسال رابط كلمة المرور</button>
+ </form>
+ <p class="hint" id="staffMsg" role="status">يتلقى الموظف رابط تعيين كلمة المرور على بريده الإلكتروني.</p>
+ <details><summary>ربط حساب موجود في Firebase</summary>
+  <form id="linkStaffForm">
+   <input id="linkUID" placeholder="معرّف المستخدم (UID)" dir="ltr" maxlength="128" required>
+   <input id="linkName" placeholder="اسم الموظف" maxlength="100" required>
+   <input id="linkEmail" placeholder="البريد الإلكتروني" type="email" maxlength="250" dir="ltr" required>
+   <select id="linkBranch" aria-label="الفرع"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+   <button type="submit" class="secondary" id="linkStaffBtn">ربط الحساب</button>
+  </form>
+ </details>
+ <h3>حسابات الموظفين</h3><div class="employee-list" id="staffList"><p class="hint">جارٍ تحميل الحسابات...</p></div>
+</section>
 <section class="panel migration" id="migrationPanel" hidden><div class="section-head"><h2>نقل بيانات الجهاز</h2></div><p class="hint" id="migrationCount"></p><button class="green" id="migrateBtn" style="width:100%">نقل إلى السحابة</button><p class="hint" style="margin-top:8px">لن تُحذف النسخة المحلية أو تُستبدل بيانات السحابة الموجودة.</p></section>
 <div class="install-bar" id="installBar" hidden>
  <div><strong>تثبيت التطبيق</strong><small>الوصول إليه مباشرة من الشاشة الرئيسية</small></div>
@@ -82,7 +107,7 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 </div>
 
 <div class="stats">
- <div class="stat"><span class="cap">المواد المسجلة</span><strong id="total">0</strong><small>في جميع الفروع</small></div>
+ <div class="stat"><span class="cap">المواد المسجلة</span><strong id="total">0</strong><small id="scopeLabel">في جميع الفروع</small></div>
  <div class="stat"><span class="cap">إجمالي الكراتين</span><strong id="quantity">0</strong><small>المخزون الحالي</small></div>
  <div class="stat"><span class="cap">قريبة الانتهاء</span><strong id="near">0</strong><small>خلال 30 يوماً</small></div>
  <div class="stat"><span class="cap">منتهية الصلاحية</span><strong id="expired">0</strong><small>تحتاج مراجعة</small></div>
@@ -120,7 +145,7 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
   <div class="section-head"><h2>اختصارات سريعة</h2></div>
   <div class="actions"><button class="secondary" onclick="showView('inventory')">عرض المخزون</button><button class="secondary" onclick="showView('archive')">فتح الأرشيف</button></div>
  </section>
- <section class="panel">
+ <section class="panel" id="backupPanel">
   <div class="section-head"><h2>النسخ الاحتياطي</h2></div>
   <p class="storage-note">احفظ نسخة دورياً. الاستعادة تضيف السجلات غير الموجودة ولا تستبدل السجلات السحابية الحالية.</p>
   <div class="actions">
@@ -276,7 +301,7 @@ $("installBtn").addEventListener("click",async()=>{
 updateInstallBar();
 
 function exportBackup(){
- if(!currentUser){toast("سجّل الدخول أولاً.");return;}
+ if(!isManager()){toast("النسخ الاحتياطي متاح للمدير فقط.");return;}
  if(!serverReady&&!hasCache){toast("انتظر تحميل البيانات أولاً.");return;}
  const backup={app:"ETi-Expiry",version:1,exportedAt:new Date().toISOString(),data:data.map(({_rev,...x})=>x),archive:archive.map(({_rev,...x})=>x)};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
@@ -304,7 +329,7 @@ function validateBackupRecords(records){
  });
 }
 $("backupBtn").addEventListener("click",exportBackup);
-$("restoreBtn").addEventListener("click",()=>{if(canWrite())$("backupFile").click()});
+$("restoreBtn").addEventListener("click",()=>{if(isManager()&&canWrite())$("backupFile").click()});
 $("backupFile").addEventListener("change",async event=>{
  const file=event.target.files[0];event.target.value="";if(!file)return;
  let incoming,archived;
@@ -322,6 +347,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){
 }
 
 
+
 // Firebase configuration for the registered web app (public client config).
 const firebaseConfig={
  apiKey:"AIzaSyBo0tzlmXcmHHDhXqT7ZrcAN3vggyTbVAE",
@@ -334,7 +360,10 @@ const firebaseConfig={
 const OWNER_UID="YahbxknqbJWpg55neOuHmxKzBa53";
 const SDK="https://www.gstatic.com/firebasejs/13.5.1/";
 const CACHE_KEY="eti_cloud_cache_v1_"+OWNER_UID,MIGRATION_KEY="eti_cloud_migrated_v1_"+OWNER_UID;
-let fa,ff,auth,db,currentUser=null,unsub=null,session=0,serverReady=false,busy=false,hasCache=false,confirmedSyncAt=null;
+let fa,ff,appApi,auth,db,currentUser=null,unsub=null,session=0,serverReady=false,busy=false,hasCache=false,confirmedSyncAt=null;
+let role=null,memberProfile=null,profileUnsub=null,staffUnsub=null,staffRows=[],staffBusy=false,authAttempt=0;
+function isManager(){return currentUser?.uid===OWNER_UID&&role==="manager"}
+function isEmployee(){return !!currentUser&&role==="employee"&&!!memberProfile&&memberProfile.active===true}
 function getStored(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}}
 function putStored(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function clearStored(key){try{localStorage.removeItem(key)}catch{}}
@@ -346,10 +375,10 @@ function syncLabel(){
  const time=confirmedSyncAt?new Intl.DateTimeFormat("ar-IQ",{hour:"2-digit",minute:"2-digit"}).format(confirmedSyncAt):"";
  statusLine("متصل بالسحابة"+(time?" • آخر مزامنة "+time:""));
 }
-function setBusy(value){busy=value;syncLabel();$("migrateBtn").disabled=value;$("logoutBtn").disabled=value}
+function setBusy(value){busy=value;syncLabel();$("migrateBtn").disabled=value;$("logoutBtn").disabled=value||staffBusy}
 function canWrite(){
- if(!currentUser||currentUser.uid!==OWNER_UID){toast("سجّل الدخول بحساب المدير.");return false}
- if(busy){toast("انتظر حتى يكتمل الحفظ.");return false}
+ if(!isManager()&&!isEmployee()){toast("سجّل الدخول بحساب مخوّل.");return false}
+ if(busy||staffBusy){toast("انتظر حتى يكتمل الحفظ.");return false}
  if(!navigator.onLine||!serverReady){toast("يلزم الاتصال بالسحابة لحفظ التعديلات.");return false}
  return true;
 }
@@ -381,13 +410,16 @@ function applyCloudRecords(recs){
  data.sort((a,b)=>a.name.localeCompare(b.name,"ar"));archive.sort((a,b)=>String(a.archivedAt).localeCompare(String(b.archivedAt)));
  render();
 }
-function cacheCloudRecords(){putStored(CACHE_KEY,[...data,...archive]);hasCache=true}
+function cacheCloudRecords(){if(isManager()){putStored(CACHE_KEY,[...data,...archive]);hasCache=true}}
 async function cloudCreate(item){
  if(!canWrite())return false;
  const mySession=session;setBusy(true);
  try{
   const id="r-"+crypto.randomUUID(),ref=recordRef(id),payload={...cleanFields(item,"active"),rev:1};
-  await ff.runTransaction(db,async tx=>{const existing=await tx.get(ref);if(existing.exists())throw new Error("CONFLICT");tx.set(ref,payload)});
+  if(isEmployee()&&payload.branch!==memberProfile.branch)throw new Error("INVALID");
+  // The employee has no permission to read an uncreated document. A random id
+  // plus a creation-only revision rule prevents overwriting an existing record.
+  await ff.setDoc(ref,payload);
   return session===mySession;
  }catch(e){toast(cloudError(e));return false}
  finally{if(session===mySession)setBusy(false)}
@@ -400,6 +432,7 @@ async function cloudChange(id,expectedRev,changes){
   await ff.runTransaction(db,async tx=>{
    const snap=await tx.get(ref);if(!snap.exists()||snap.data().rev!==expectedRev)throw new Error("CONFLICT");
    const merged={...snap.data(),...changes};
+   if(isEmployee()&&(snap.data().branch!==memberProfile.branch||merged.branch!==memberProfile.branch))throw new Error("INVALID");
    tx.set(ref,{...cleanFields(merged,merged.state),rev:expectedRev+1});
   });
   return session===mySession;
@@ -412,7 +445,7 @@ function getLocalRecords(){
 }
 function showMigration(){
  const old=getLocalRecords(),count=old.data.length+old.archive.length;
- $("migrationPanel").hidden=!currentUser||!count||getStored(MIGRATION_KEY,false)===true;
+ $("migrationPanel").hidden=!isManager()||!count||getStored(MIGRATION_KEY,false)===true;
  $("migrationCount").textContent="وُجدت "+old.data.length+" مادة و"+old.archive.length+" سجل أرشيف من النسخة السابقة على هذا الجهاز.";
 }
 function importKey(x,state){
@@ -420,7 +453,7 @@ function importKey(x,state){
  return "legacy-"+(state==="active"?"a-":"z-")+x.id;
 }
 async function importRecords(incoming,archived,isMigration){
- if(!canWrite())return;
+ if(!isManager()||!canWrite())return;
  const mySession=session;let rows=[];
  try{
   for(const [list,state] of [[incoming,"active"],[archived,"archived"]]){
@@ -449,72 +482,241 @@ async function importRecords(incoming,archived,isMigration){
  finally{if(session===mySession)setBusy(false)}
 }
 $("migrateBtn").addEventListener("click",async()=>{
- if(!canWrite())return;
+ if(!isManager()||!canWrite())return;
  const old=getLocalRecords();
  if(!confirm("نقل البيانات المحلية إلى حسابك السحابي؟ ستبقى نسخة الجهاز دون حذف."))return;
  try{await importRecords(validateBackupRecords(old.data),validateBackupRecords(old.archive),true)}
  catch{alert("تعذر قراءة بيانات الجهاز. احتفظ بالنسخة الاحتياطية وحاول استيرادها.")}
 });
+function detachRecordListener(){if(unsub){unsub();unsub=null;}}
+function detachProfileListener(){if(profileUnsub){profileUnsub();profileUnsub=null;}}
+function detachStaffListener(){if(staffUnsub){staffUnsub();staffUnsub=null;}}
+function resetBranchControls(){
+ for(const id of ["branch","editBranch","filter"]){const e=$(id);e.disabled=false}
+ $("filter").value="الكل";$("scopeLabel").textContent="في جميع الفروع";
+}
 function lockApp(message){
- session++;currentUser=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
- if(unsub){unsub();unsub=null;}
- closeEdit();data=[];archive=[];render();document.body.classList.add("locked");$("authPanel").hidden=false;
+ authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
+ detachRecordListener();detachProfileListener();detachStaffListener();
+ staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
+ closeEdit();data=[];archive=[];resetBranchControls();render();document.body.classList.add("locked");$("authPanel").hidden=false;
  $("authMsg").textContent=message||"أدخل بريدك الإلكتروني وكلمة المرور.";
- $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;
+ $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
+}
+function suspendEmployee(message){
+ session++;serverReady=false;busy=false;hasCache=false;role=null;memberProfile=null;
+ detachRecordListener();closeEdit();data=[];archive=[];render();
+ document.body.classList.add("locked");$("authPanel").hidden=false;
+ $("authMsg").textContent=message;$("cancelAuthBtn").hidden=false;$("loginBtn").disabled=true;
+}
+function membershipCollection(){return ff.collection(db,"etiExpiryWorkspaces",OWNER_UID,"members")}
+function membershipRef(uid){return ff.doc(membershipCollection(),uid)}
+function validMembership(record){
+ return record&&record.active===true&&["الكرخ","الرصافة"].includes(record.branch)&&typeof record.name==="string";
 }
 async function handleAuth(user){
  if(!user){lockApp();return}
- if(user.uid!==OWNER_UID){
-  lockApp("هذا الحساب غير مخوّل للوصول.");
-  try{await fa.signOut(auth)}catch{}
-  $("authMsg").textContent="هذا الحساب غير مخوّل للوصول.";
-  return;
+ lockApp("جارٍ التحقق من الصلاحيات...");
+ const attempt=authAttempt;
+ if(user.uid===OWNER_UID){startWorkspace(user,null);return;}
+ currentUser=user;$("loginBtn").disabled=true;$("cancelAuthBtn").hidden=false;
+ profileUnsub=ff.onSnapshot(membershipRef(user.uid),{includeMetadataChanges:true},snapshot=>{
+  if(attempt!==authAttempt)return;
+  if(snapshot.metadata.fromCache){suspendEmployee("بانتظار اتصال آمن للتحقق من صلاحيات الموظف.");return;}
+  if(!snapshot.exists()||!validMembership(snapshot.data())){
+   suspendEmployee("الحساب غير مفعّل. راجع مدير التطبيق.");
+   return;
+  }
+  const profile=snapshot.data();
+  if(!isEmployee()||memberProfile.branch!==profile.branch){startWorkspace(user,profile)}
+  else{memberProfile=profile;$("accountRole").textContent=profile.name+" • فرع "+profile.branch}
+ },error=>{
+  if(attempt!==authAttempt)return;
+  suspendEmployee("تعذر التحقق من الصلاحيات. راجع المدير أو أعد فتح التطبيق.");
+ });
+}
+function startWorkspace(user,profile){
+ session++;const mySession=session;currentUser=user;role=profile?"employee":"manager";memberProfile=profile;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
+ detachRecordListener();detachStaffListener();closeEdit();
+ data=[];archive=[];resetBranchControls();$("backupPanel").hidden=!!profile;
+ $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;
+ if(profile){
+  for(const id of ["branch","editBranch","filter"]){const e=$(id);e.value=profile.branch;e.disabled=true}
+  $("scopeLabel").textContent="فرع "+profile.branch;
+ }else{
+  const cached=getStored(CACHE_KEY,null);
+  if(Array.isArray(cached)){try{
+   applyCloudRecords(cached.map(x=>({...cleanFields(x,x.state),id:/^[a-z0-9_-]{1,190}$/i.test(x.id)?x.id:"invalid-"+stableHash(JSON.stringify(x)),_rev:x._rev})));hasCache=true;
+  }catch{data=[];archive=[];}}
  }
- session++;const mySession=session;currentUser=user;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
- if(unsub){unsub();unsub=null;}
- data=[];archive=[];
- const cached=getStored(CACHE_KEY,null);
- if(Array.isArray(cached)){try{
-  applyCloudRecords(cached.map(x=>({...cleanFields(x,x.state),id:/^[a-z0-9_-]{1,190}$/i.test(x.id)?x.id:"invalid-"+stableHash(JSON.stringify(x)),_rev:x._rev})));hasCache=true;
- }catch{data=[];archive=[];}}
- render();$("accountEmail").textContent=user.email||"المدير";document.body.classList.remove("locked");$("authPanel").hidden=true;
+ render();$("accountRole").textContent=profile?profile.name+" • فرع "+profile.branch:"حساب المدير";
+ $("accountEmail").textContent=user.email||"";
+ document.body.classList.remove("locked");$("authPanel").hidden=true;
  $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");
- unsub=ff.onSnapshot(recordsCollection(),{includeMetadataChanges:true},snapshot=>{
+ const collection=recordsCollection();
+ const records=profile?ff.query(collection,ff.where("branch","==",profile.branch)):collection;
+ unsub=ff.onSnapshot(records,{includeMetadataChanges:true},snapshot=>{
   if(mySession!==session)return;
-  if(snapshot.metadata.fromCache){serverReady=false;syncLabel();return}
+  if(snapshot.metadata.fromCache){
+   serverReady=false;
+   if(profile){data=[];archive=[];closeEdit();render()}
+   syncLabel();return;
+  }
   try{
-   const rows=snapshot.docs.map(validCloudRecord);applyCloudRecords(rows);cacheCloudRecords();serverReady=true;confirmedSyncAt=new Date();syncLabel();
-  }catch(e){serverReady=false;statusLine("تعذر قراءة سجلات غير صالحة. لا تعدّل البيانات حالياً.");}
+   const rows=snapshot.docs.map(validCloudRecord);
+   if(profile&&rows.some(x=>x.branch!==profile.branch))throw new Error("INVALID");
+   applyCloudRecords(rows);cacheCloudRecords();serverReady=true;confirmedSyncAt=new Date();syncLabel();
+  }catch(e){serverReady=false;data=[];archive=[];render();statusLine("تعذر قراءة سجلات غير صالحة. لا تعدّل البيانات حالياً.")}
  },error=>{
   if(mySession!==session)return;
   serverReady=false;
-  if(error.code==="permission-denied"){clearStored(CACHE_KEY);data=[];archive=[];hasCache=false;render()}
-  statusLine(error.code==="permission-denied"?"لا توجد صلاحية للقراءة • راجع قواعد الحماية":"تعذر الاتصال • أغلق التطبيق وافتحه مجدداً");
+  if(profile||error.code==="permission-denied"){if(isManager())clearStored(CACHE_KEY);data=[];archive=[];hasCache=false;closeEdit();render()}
+  statusLine(error.code==="permission-denied"?"لا توجد صلاحية للقراءة • راجع المدير":"تعذر الاتصال • أغلق التطبيق وافتحه مجدداً");
  });
+ if(isManager())listenStaff();
 }
+$("cancelAuthBtn").addEventListener("click",async()=>{
+ try{await fa.signOut(auth);lockApp("تم تسجيل الخروج.")}catch{$("authMsg").textContent="تعذر تسجيل الخروج. حاول مرة أخرى."}
+});
+$("resetLoginBtn").addEventListener("click",async()=>{
+ const email=$("loginEmail").value.trim();
+ if(!auth||!email||!$("loginEmail").checkValidity()){$("authMsg").textContent="اكتب بريدك الإلكتروني أولاً.";return}
+ $("resetLoginBtn").disabled=true;
+ try{await fa.sendPasswordResetEmail(auth,email);$("authMsg").textContent="إذا كان الحساب مسجلاً فسيصلك رابط تعيين كلمة المرور. تحقق من البريد الوارد وغير الهام."}
+ catch{$("authMsg").textContent="تعذر إرسال الرابط. تحقق من الاتصال وحاول لاحقاً."}
+ finally{$("resetLoginBtn").disabled=false}
+});
+
 $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();if(!auth)return;
  $("loginBtn").disabled=true;$("authMsg").textContent="جارٍ تسجيل الدخول...";
  try{
   const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
-  const credential=await fa.signInWithEmailAndPassword(auth,email,password);
-  if(credential.user.uid!==OWNER_UID){$("authMsg").textContent="الحساب غير مخوّل."}
+  await fa.signInWithEmailAndPassword(auth,email,password);
  }catch(e){
   console.warn("Auth failed",e.code);
   $("authMsg").textContent=e.code==="auth/network-request-failed"?"تعذر الاتصال. تحقق من الإنترنت.":e.code==="auth/too-many-requests"?"محاولات كثيرة. حاول لاحقاً.":"تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور وإعدادات الحساب.";
  }finally{$("loginPassword").value="";$("loginBtn").disabled=false}
 });
 $("logoutBtn").addEventListener("click",async()=>{
- if(busy||!confirm("تسجيل الخروج من حساب المدير؟"))return;
+ if(busy||staffBusy||!confirm("تسجيل الخروج من الحساب؟"))return;
  try{await fa.signOut(auth);clearStored(CACHE_KEY);lockApp("تم تسجيل الخروج.");}
  catch{toast("تعذر تسجيل الخروج. حاول مرة أخرى.")}
 });
-window.addEventListener("offline",()=>{serverReady=false;syncLabel()});
-window.addEventListener("online",()=>{syncLabel()});
+window.addEventListener("offline",()=>{serverReady=false;if(isEmployee())suspendEmployee("انقطع الاتصال. يلزم الإنترنت للتحقق من صلاحيات الموظف.");else syncLabel()});
+window.addEventListener("online",()=>{syncLabel();if(auth?.currentUser&&auth.currentUser.uid!==OWNER_UID)handleAuth(auth.currentUser)});
+function staffMessage(message){$("staffMsg").textContent=message}
+function staffCanWrite(){
+ if(!isManager()){toast("إدارة الموظفين متاحة للمدير فقط.");return false}
+ if(busy||staffBusy){toast("انتظر حتى تكتمل العملية.");return false}
+ if(!navigator.onLine||!serverReady){toast("يلزم الاتصال بالسحابة.");return false}
+ return true;
+}
+function setStaffBusy(value){staffBusy=value;$("createStaffBtn").disabled=value;$("linkStaffBtn").disabled=value;$("logoutBtn").disabled=value||busy;renderStaff()}
+function staffData(name,email,branch){
+ name=name.trim();email=email.trim().toLowerCase();
+ if(!name||name.length>100||!email.includes("@")||email.length>250||!["الكرخ","الرصافة"].includes(branch))throw new Error("INVALID");
+ return {name,email,branch,active:true,createdAt:dateISO(new Date()),updatedAt:dateISO(new Date())}
+}
+function listenStaff(){
+ detachStaffListener();const mySession=session;
+ staffUnsub=ff.onSnapshot(membershipCollection(),{includeMetadataChanges:true},snap=>{
+  if(mySession!==session||!isManager())return;
+  if(snap.metadata.fromCache)return;
+  staffRows=snap.docs.map(d=>({id:d.id,...d.data()}));staffRows.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));renderStaff();
+ },error=>{if(mySession!==session)return;$("staffList").textContent="تعذر قراءة حسابات الموظفين. تحقق من نشر قواعد الصلاحيات الجديدة."});
+}
+function createButton(text,cls,callback){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.disabled=staffBusy;b.addEventListener("click",callback);return b}
+function renderStaff(){
+ const list=$("staffList");
+ if(!isManager()){list.textContent="";return}
+ list.textContent="";
+ if(!staffRows.length){const p=document.createElement("p");p.className="hint";p.textContent="لا توجد حسابات موظفين مفعّلة أو موقوفة.";list.appendChild(p);return}
+ for(const m of staffRows){
+  const row=document.createElement("div");row.className="employee-row";
+  const name=document.createElement("strong");name.textContent=m.name||"موظف";
+  const desc=document.createElement("p");desc.textContent=(m.email||"")+(m.active?" • مفعّل":" • موقوف");
+  const controls=document.createElement("div");controls.className="employee-actions";
+  const select=document.createElement("select");select.setAttribute("aria-label","فرع "+String(m.name||"الموظف"));select.disabled=staffBusy;
+  for(const branch of ["الكرخ","الرصافة"]){const o=document.createElement("option");o.value=branch;o.textContent="فرع "+branch;select.appendChild(o)}
+  select.value=m.branch;
+  select.addEventListener("change",()=>updateMember(m,{branch:select.value},"تغيير فرع الموظف؟"));
+  const toggle=createButton(m.active?"إيقاف":"تفعيل",m.active?"secondary tiny":"green tiny",()=>updateMember(m,{active:!m.active},m.active?"إيقاف وصول هذا الموظف إلى المخزون؟":"إعادة تفعيل حساب هذا الموظف؟"));
+  const reset=createButton("رابط كلمة المرور","secondary tiny",()=>resetStaffPassword(m.email));
+  controls.append(select,toggle,reset);row.append(name,desc,controls);list.appendChild(row);
+ }
+}
+async function updateMember(m,changes,message){
+ if(!staffCanWrite()){renderStaff();return}
+ if(!confirm(message)){renderStaff();return}
+ const attempt=session;setStaffBusy(true);
+ try{
+  await ff.updateDoc(membershipRef(m.id),{...changes,updatedAt:dateISO(new Date())});
+  if(attempt===session)staffMessage("تم تحديث صلاحيات الموظف.");
+ }catch(e){if(attempt===session)staffMessage(cloudError(e))}
+ finally{if(attempt===session)setStaffBusy(false)}
+}
+async function resetStaffPassword(email){
+ if(!staffCanWrite()||!confirm("إرسال رابط تعيين كلمة المرور إلى "+email+"؟"))return;
+ const attempt=session;setStaffBusy(true);
+ try{await fa.sendPasswordResetEmail(auth,email);if(attempt===session)staffMessage("تم طلب إرسال رابط تعيين كلمة المرور. اطلب من الموظف فحص بريده.")}
+ catch{if(attempt===session)staffMessage("تعذر إرسال الرابط. حاول مجدداً لاحقاً.")}
+ finally{if(attempt===session)setStaffBusy(false)}
+}
+async function linkMembership(uid,payload){
+ if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)||uid===OWNER_UID)throw new Error("INVALID");
+ const ref=membershipRef(uid);
+ await ff.runTransaction(db,async tx=>{const existing=await tx.get(ref);if(existing.exists())throw new Error("MEMBER_EXISTS");tx.set(ref,payload)});
+}
+$("staffBtn").addEventListener("click",()=>{if(!isManager())return;$("staffPanel").hidden=!$("staffPanel").hidden;if(!$("staffPanel").hidden)$("staffPanel").scrollIntoView({behavior:"smooth",block:"start"})});
+$("closeStaffBtn").addEventListener("click",()=>{$("staffPanel").hidden=true});
+$("createStaffForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!staffCanWrite())return;
+ let payload;try{payload=staffData($("staffName").value,$("staffEmail").value,$("staffBranch").value)}catch{staffMessage("تحقق من اسم الموظف وبريده وفرعه.");return}
+ if(!confirm("إنشاء حساب للموظف "+payload.name+" لفرع "+payload.branch+"؟"))return;
+ const attempt=session;setStaffBusy(true);staffMessage("جارٍ إنشاء الحساب...");let secondary=null,secondaryAuth=null,newUid=null,linked=false;
+ try{
+  secondary=appApi.initializeApp(firebaseConfig,"staff-"+crypto.randomUUID());
+  secondaryAuth=fa.initializeAuth(secondary,{persistence:fa.inMemoryPersistence});
+  const randomPassword="Aa7!"+crypto.randomUUID()+crypto.randomUUID();
+  const credential=await fa.createUserWithEmailAndPassword(secondaryAuth,payload.email,randomPassword);
+  newUid=credential.user.uid;
+  if(attempt!==session||!isManager())throw new Error("SESSION");
+  await linkMembership(newUid,payload);linked=true;
+  if(attempt!==session)return;
+  $("staffName").value="";$("staffEmail").value="";
+  try{
+   await fa.sendPasswordResetEmail(auth,payload.email);
+   staffMessage("تم إنشاء الحساب وتفعيل صلاحياته. تم طلب إرسال رابط تعيين كلمة المرور إلى بريد الموظف.");
+  }catch{staffMessage("تم إنشاء الحساب وتفعيله، لكن تعذر إرسال رابط كلمة المرور. استخدم زر رابط كلمة المرور بجانب الحساب.")}
+ }catch(e){
+  if(attempt!==session)return;
+  if(newUid&&!linked){
+   staffMessage("تم إنشاء حساب Firebase لكن لم تُمنح الصلاحيات. استخدم ربط حساب موجود بعد التحقق من القواعد. معرّف الحساب: "+newUid);
+   $("linkUID").value=newUid;$("linkName").value=payload.name;$("linkEmail").value=payload.email;$("linkBranch").value=payload.branch;
+  }else if(e.code==="auth/email-already-in-use")staffMessage("هذا البريد مسجل مسبقاً. افتح Firebase > Authentication > Users لنسخ معرّف الحساب ثم استخدم ربط حساب موجود.");
+  else staffMessage("تعذر إنشاء الحساب. تحقق من الاتصال وإعدادات تسجيل الدخول. "+String(e.code||""));
+ }finally{
+  if(secondaryAuth){try{await fa.signOut(secondaryAuth)}catch{}}
+  if(secondary){try{await appApi.deleteApp(secondary)}catch{}}
+  if(attempt===session)setStaffBusy(false);
+ }
+});
+$("linkStaffForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!staffCanWrite())return;
+ const attempt=session;let payload,uid=$("linkUID").value.trim();
+ try{payload=staffData($("linkName").value,$("linkEmail").value,$("linkBranch").value);if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)||uid===OWNER_UID)throw new Error("INVALID")}catch{staffMessage("تحقق من معرّف الموظف وبريده وفرعه.");return}
+ if(!confirm("هل تحققت من أن معرّف المستخدم يطابق هذا البريد في Firebase؟"))return;
+ setStaffBusy(true);
+ try{await linkMembership(uid,payload);staffMessage("تم ربط الحساب وتفعيل صلاحياته. يمكنك إرسال رابط كلمة المرور من القائمة.");$("linkUID").value="";$("linkName").value="";$("linkEmail").value=""}
+ catch(e){staffMessage(e.message==="MEMBER_EXISTS"?"الحساب مربوط مسبقاً؛ حدّثه من القائمة.":cloudError(e))}
+ finally{if(attempt===session)setStaffBusy(false)}
+});
+
 (async()=>{
  try{
   const [appSDK,authSDK,firestoreSDK]=await Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-auth.js"),import(SDK+"firebase-firestore.js")]);
-  fa=authSDK;ff=firestoreSDK;
+  appApi=appSDK;fa=authSDK;ff=firestoreSDK;
   const app=appSDK.initializeApp(firebaseConfig);auth=fa.getAuth(app);db=ff.getFirestore(app);
   // Keep the session on this phone until the manager explicitly signs out.
   try{await fa.setPersistence(auth,fa.browserLocalPersistence)}catch{}
