@@ -1,284 +1,215 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<title>ETi-Expiry | إدارة المخزون والصلاحية</title>
+<title>ETi EXPIRY | إدارة المخزون</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
-:root{
- --bg:#080f1c;--surface:#111c2d;--surface-2:#162338;--surface-3:#1c2b42;
- --ink:#edf3fb;--muted:#9aabc1;--line:#293a52;--navy:#e7eefb;--blue:#77a9ff;
- --gold:#e8bd55;--red:#ef6670;--green:#48c99a;
- --shadow:0 12px 30px rgba(0,0,0,.22)
-}
-*{box-sizing:border-box}
-html{color-scheme:dark;scroll-behavior:smooth}
-body{
- margin:0;min-height:100vh;padding:16px;
- background:radial-gradient(ellipse at 12% 0%,rgba(34,93,150,.22),transparent 38%),
-            radial-gradient(ellipse at 100% 28%,rgba(0,133,132,.12),transparent 34%),var(--bg);
- color:var(--ink);font-family:"Cairo",Tahoma,Arial,sans-serif;line-height:1.75
-}
-header{
- position:relative;overflow:hidden;
- background:linear-gradient(125deg,#172d59 0%,#124b62 54%,#087b78 100%);
- color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:24px;
- padding:22px 18px;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,.28)
-}
-header:after{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.09);border-radius:50%;left:-100px;top:-130px;box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02)}
-.brand{display:flex;align-items:center;justify-content:center;gap:14px;position:relative;z-index:1}
-.logo{width:88px;height:76px;flex:0 0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,.25))}
-header h1{font-size:27px;font-weight:800;letter-spacing:.3px;margin:2px 0;color:#fff}
-header p{margin:2px 0;color:#e4f3fa;font-size:15px;font-weight:600}
-.sub{font-size:12px;color:#d0e7f2;margin-top:9px;position:relative;z-index:1}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:17px 0}
-.stat,.panel{background:linear-gradient(160deg,rgba(23,37,58,.98),rgba(15,26,42,.98));border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
-.stat{padding:15px 12px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
-.stat strong{display:block;font-size:27px;color:#f2c968;margin-top:4px;font-weight:800}
-.panel{padding:17px;margin-bottom:15px}
-h2{font-size:19px;font-weight:800;color:#f0c968;margin:0 0 13px}
-h3{font-size:16px;color:#e8effa;margin:0 0 10px}
-input,select,button{
- width:100%;padding:13px 14px;margin:5px 0;border-radius:12px;
- border:1px solid #344760;font-family:inherit;font-size:14px;font-weight:500;
- background:#0c1727;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s,transform .2s
-}
-input::placeholder{color:#8293aa}
-input:focus,select:focus{border-color:#d9ad48;box-shadow:0 0 0 3px rgba(217,173,72,.13)}
-input[type=date]{color-scheme:dark}
-button{background:linear-gradient(135deg,#c72d3a,#9f1f32);color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 5px 14px rgba(159,31,50,.2)}
-button:active{transform:scale(.985)}
-button.secondary{background:#20324b;color:#e7eefb;border:1px solid #354b68;box-shadow:none}
-button.green{background:linear-gradient(135deg,#168b70,#08735f);box-shadow:0 5px 14px rgba(8,115,95,.2)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.form-grid .full{grid-column:1/-1}
-.months{display:grid;grid-template-columns:1fr;gap:11px}
-.month-card{border:1px solid #30435d;border-radius:15px;padding:14px;background:linear-gradient(145deg,#18283e,#111d30)}
-.month-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.month-head strong{color:#f2d078;font-size:16px;font-weight:800}
-.count{font-size:12px;background:#263b59;color:#b9d2ff;padding:5px 10px;border-radius:20px;white-space:nowrap;font-weight:700}
-.month-card p{margin:6px 0;color:var(--muted);font-size:12px}
-.table-wrap{overflow-x:auto;border-radius:11px}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px;background:#0d1828}
-th,td{padding:10px 8px;border-bottom:1px solid #26374d;text-align:center}
-th{background:#20324b;color:#f0cf7b;font-weight:800}
-td{color:#dce6f3}
-tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
-.safe{color:var(--green);font-weight:800}.danger{color:#ff7b83;font-weight:800}
-.row-actions button{padding:7px 10px;font-size:12px;margin:2px;width:auto}.row-actions .edit-btn{background:linear-gradient(135deg,#b78b2e,#8d681c);box-shadow:none}.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}.modal-backdrop.show{display:flex}.edit-modal{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:#142238;border:1px solid #3b506c;border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.5)}.edit-modal h2{margin-bottom:10px}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.modal-actions button{margin:0}
-.note{font-size:12px;color:#bdcadd;background:#1a2a40;border-right:3px solid var(--gold);padding:11px 12px;border-radius:10px;margin-top:12px}
-.empty{color:#899bb2;text-align:center;padding:15px;font-size:13px}
-.archive-summary{font-size:13px;color:var(--muted);margin-bottom:8px}
-select{appearance:auto}
-@media(min-width:650px){
- body{max-width:960px;margin:auto;padding:24px}
- .months{grid-template-columns:repeat(3,minmax(0,1fr))}
- .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
- header{padding:26px}
-}
-@media(max-width:390px){
- body{padding:10px}
- .panel{padding:13px}
- header h1{font-size:23px}
- .logo{width:75px;height:68px}
- input,select,button{font-size:13px;padding:11px}
-}
+:root{--bg:#080f1c;--card:#111d2e;--card2:#17263a;--line:#293d56;--text:#f3f6fb;--muted:#9eafc4;--gold:#e8bd55;--red:#d93645;--green:#39bd91;--blue:#7daeff;--shadow:0 12px 34px #0005}
+*{box-sizing:border-box}html{scroll-behavior:smooth;color-scheme:dark}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#16425a55,transparent 34%),var(--bg);color:var(--text);font-family:Cairo,Tahoma,sans-serif;line-height:1.65;padding:12px 12px 92px}
+.wrap{max-width:960px;margin:auto}.hero{position:relative;overflow:hidden;border:1px solid #ffffff18;border-radius:22px;padding:18px;background:linear-gradient(125deg,#172b50,#145064 62%,#08766d);box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff16;border-radius:50%;left:-85px;top:-120px;box-shadow:0 0 0 24px #ffffff08,0 0 0 48px #ffffff05}
+.brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}.logo{width:64px;height:58px;flex:none}.brand h1{font-size:23px;line-height:1.25;margin:0;font-weight:800;letter-spacing:.4px}.brand p{font-size:12px;color:#d8edf2;margin:4px 0 0}.hero-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:#d6e9ef}.today{background:#ffffff16;border:1px solid #ffffff22;border-radius:30px;padding:4px 10px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}.stat{background:linear-gradient(155deg,#17283e,#101b2b);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:right;box-shadow:var(--shadow)}.stat .cap{font-size:11px;color:var(--muted)}.stat strong{display:block;font-size:25px;color:var(--gold);line-height:1.35}.stat small{font-size:10px;color:var(--muted)}
+.panel{background:linear-gradient(155deg,#142238,#101a2a);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:var(--shadow)}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.section-head h2{font-size:16px;color:var(--gold);margin:0;font-weight:800}.hint{font-size:11px;color:var(--muted);margin:0 0 10px}
+input,select,button{font:inherit}input,select{width:100%;background:#0b1625;color:var(--text);border:1px solid #344a65;border-radius:11px;padding:11px 12px;font-size:13px;min-width:0}input::placeholder{color:#8092a9}input:focus,select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #e8bd5520}input[type=date]{color-scheme:dark}
+button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer;color:white;background:linear-gradient(135deg,#d43b49,#9e2637);box-shadow:0 5px 14px #9e263733}button:active{transform:scale(.98)}button.secondary{background:#20344e;border:1px solid #3a506b;box-shadow:none}button.gold{background:linear-gradient(135deg,#d6ad4e,#947020);color:#17130a;box-shadow:none}button.green{background:linear-gradient(135deg,#16896e,#09634f);box-shadow:none}button.tiny{padding:6px 9px;font-size:11px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}.extra{display:none}.extra.open{display:grid}.add-toggle{width:100%;margin:8px 0 2px;background:#1b2c42;border:1px dashed #536983;box-shadow:none;color:#c9d6e6}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:1}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.tab{padding:9px 3px;background:#142238;border:1px solid var(--line);box-shadow:none;color:#b7c5d7;font-size:11px}.tab.active{background:linear-gradient(135deg,#b98e35,#e2bd5f);color:#17130a;border-color:#e8bd55}
+.view{display:none}.view.active{display:block}.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}.search{margin-bottom:9px}
+.table-wrap{overflow-x:auto;border:1px solid #293d56;border-radius:12px}table{width:100%;border-collapse:collapse;min-width:590px;background:#0c1726;font-size:11px}th,td{padding:9px 7px;text-align:center;border-bottom:1px solid #25374d}th{background:#1c3048;color:#f1d17e;font-weight:800;white-space:nowrap}td{color:#e0e8f2}tbody tr:nth-child(even){background:#ffffff05}.row-actions{white-space:nowrap}.row-actions button{margin:2px}.status{display:inline-block;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800}.ok{background:#123d35;color:#6ce0b5}.soon{background:#4b3918;color:#f4ce70}.expired{background:#4b2029;color:#ff9aa2}
+.months{display:grid;grid-template-columns:1fr;gap:9px}.month{border:1px solid #30445f;background:linear-gradient(145deg,#192a40,#111d2e);border-radius:14px;padding:12px}.month-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.month-title{font-weight:800;color:#f0cf78}.pill{background:#263b57;color:#c8d9ef;border-radius:20px;padding:3px 9px;font-size:10px}.month-meta{font-size:11px;color:var(--muted);margin:5px 0 8px}.mini{width:100%;min-width:0;font-size:10px}.mini th,.mini td{padding:7px 4px}.empty{padding:18px;text-align:center;color:#8fa1b8;font-size:12px}.notice{margin-top:10px;border-right:3px solid var(--gold);background:#1a2b40;border-radius:9px;padding:9px 11px;color:#b9c8da;font-size:11px}
+.archive-tools{display:flex;gap:7px;align-items:center;margin-bottom:9px}.archive-tools input{flex:1}.modal-bg{position:fixed;inset:0;z-index:20;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}.modal-bg.show{display:flex}.modal{width:100%;max-width:440px;background:#142238;border:1px solid #405773;border-radius:18px;padding:16px;box-shadow:0 25px 80px #0009}.modal h3{margin:0 0 12px;color:var(--gold)}.modal .form-grid{margin:8px 0}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bottom{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b1422ed;border-top:1px solid #2b3d54;backdrop-filter:blur(14px)}.bottom-inner{max-width:960px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bottom button{background:transparent;box-shadow:none;color:#aebdd0;padding:6px 2px;font-size:10px}.bottom button span{display:block;font-size:17px;line-height:1.3}.bottom button.active{color:var(--gold)}
+.toast{position:fixed;z-index:30;bottom:78px;left:50%;transform:translateX(-50%);background:#21354b;border:1px solid #526b86;color:#fff;padding:9px 15px;border-radius:12px;font-size:12px;box-shadow:var(--shadow);display:none;max-width:90%;text-align:center}.toast.show{display:block}
+@media(min-width:680px){body{padding:22px 22px 100px}.stats{grid-template-columns:repeat(4,1fr)}.months{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:22px}.brand h1{font-size:27px}.panel{padding:18px}}
+@media(max-width:390px){body{padding-left:9px;padding-right:9px}.panel{padding:12px}.form-grid{gap:6px}.brand h1{font-size:20px}.logo{width:55px}.stat{padding:10px}.stat strong{font-size:22px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 180 150" role="img" aria-label="شعار ETi">
-      <defs>
-        <filter id="shadow"><feGaussianBlur stdDeviation="2.2"/></filter>
-      </defs>
-      <g transform="translate(2 7)">
-        <path d="M42 8 L49 23 L61 11 L64 29 L81 21 L78 40 L96 38 L86 54 L104 62 L87 72 L97 89 L77 88 L73 108 L58 96 L46 111 L39 92 L20 99 L25 80 L7 71 L24 59 L12 43 L32 43 Z" fill="#e6c54e" stroke="#e6c54e" stroke-width="5"/>
-        <path d="M42 13 L49 28 L61 16 L64 34 L81 26 L78 45 L96 43 L86 59 L104 67 L87 77 L97 94 L77 93 L73 113 L58 101 L46 116 L39 97 L20 104 L25 85 L7 76 L24 64 L12 48 L32 48 Z" fill="#20242b" stroke="#111827" stroke-width="3"/>
-        <g fill="#f2d45b"><ellipse cx="33" cy="52" rx="5" ry="9"/><ellipse cx="52" cy="42" rx="5" ry="9"/><ellipse cx="72" cy="50" rx="5" ry="9"/><ellipse cx="27" cy="75" rx="5" ry="9"/><ellipse cx="49" cy="68" rx="5" ry="9"/><ellipse cx="72" cy="76" rx="5" ry="9"/><ellipse cx="55" cy="91" rx="5" ry="9"/></g>
-      </g>
-      <rect x="69" y="48" width="108" height="77" rx="17" fill="#f5f5f5" stroke="#171717" stroke-width="7"/>
-      <rect x="75" y="54" width="96" height="65" rx="12" fill="#d51f2a" stroke="#e8c64b" stroke-width="4"/>
-      <text x="123" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="900" fill="#fff" stroke="#8b111b" stroke-width="1.5">ETi</text>
-    </svg>
-    <div><h1>ETi EXPIRY</h1><p>نظام إدارة المخزون والصلاحية</p></div>
-  </div>
-  <div class="sub">متابعة المواد حسب تاريخ الانتهاء • تقرير الأشهر الثلاثة القادمة</div>
+<div class="wrap">
+<header class="hero">
+ <div class="brand">
+  <svg class="logo" viewBox="0 0 180 150" aria-label="ETi">
+   <path d="M42 8L49 23 61 11 64 29 81 21 78 40 96 38 86 54 104 62 87 72 97 89 77 88 73 108 58 96 46 111 39 92 20 99 25 80 7 71 24 59 12 43 32 43Z" fill="#20242b" stroke="#e6c54e" stroke-width="6"/>
+   <g fill="#f2d45b"><ellipse cx="33" cy="52" rx="5" ry="9"/><ellipse cx="52" cy="42" rx="5" ry="9"/><ellipse cx="72" cy="50" rx="5" ry="9"/><ellipse cx="27" cy="75" rx="5" ry="9"/><ellipse cx="49" cy="68" rx="5" ry="9"/><ellipse cx="72" cy="76" rx="5" ry="9"/></g>
+   <rect x="69" y="48" width="108" height="77" rx="17" fill="#f5f5f5" stroke="#171717" stroke-width="7"/><rect x="75" y="54" width="96" height="65" rx="12" fill="#d51f2a" stroke="#e8c64b" stroke-width="4"/><text x="123" y="105" text-anchor="middle" font-family="Arial" font-size="48" font-weight="900" fill="#fff">ETi</text>
+  </svg>
+  <div><h1>ETi EXPIRY</h1><p>إدارة المخزون والصلاحية</p></div>
+ </div>
+ <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
 
 <div class="stats">
-  <div class="stat">عدد المواد<strong id="total">0</strong></div>
-  <div class="stat">إجمالي الكميات<strong id="quantity">0</strong></div>
-  <div class="stat">قريبة الانتهاء<strong id="near">0</strong></div>
-  <div class="stat">منتهية الصلاحية<strong id="expired">0</strong></div>
+ <div class="stat"><span class="cap">المواد المسجلة</span><strong id="total">0</strong><small>في جميع الفروع</small></div>
+ <div class="stat"><span class="cap">إجمالي الكراتين</span><strong id="quantity">0</strong><small>المخزون الحالي</small></div>
+ <div class="stat"><span class="cap">قريبة الانتهاء</span><strong id="near">0</strong><small>خلال 30 يوماً</small></div>
+ <div class="stat"><span class="cap">منتهية الصلاحية</span><strong id="expired">0</strong><small>تحتاج مراجعة</small></div>
 </div>
 
-<section class="panel">
-  <h2>إضافة مادة جديدة</h2>
+<nav class="tabs" aria-label="أقسام التطبيق">
+ <button class="tab active" data-view="home" onclick="showView('home')">الرئيسية</button>
+ <button class="tab" data-view="inventory" onclick="showView('inventory')">المخزون</button>
+ <button class="tab" data-view="expiry" onclick="showView('expiry')">الجرد</button>
+ <button class="tab" data-view="archive" onclick="showView('archive')">الأرشيف</button>
+</nav>
+
+<main>
+<section class="view active" id="view-home">
+ <section class="panel">
+  <div class="section-head"><h2>إضافة مادة بسرعة</h2><span class="pill">إدخال مباشر</span></div>
   <div class="form-grid">
-    <input class="full" id="name" placeholder="اسم المادة">
+   <input id="name" class="full" placeholder="اسم المادة" autocomplete="off">
+   <input id="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="الكمية بالكارتون">
+   <input id="expiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
+   <select id="branch" class="full"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+   <div class="full"><button class="add-toggle" type="button" onclick="toggleExtra()">＋ تفاصيل إضافية (اختياري)</button></div>
+   <div class="extra form-grid full" id="extraFields">
     <input id="barcode" placeholder="الباركود (اختياري)">
-    <input id="qty" type="number" min="0" step="1" placeholder="الكمية بالكارتون">
-    <input id="boxes" type="number" min="0" step="1" placeholder="الكمية بالعلبة (اختياري)">
-    <input id="expiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
-    <select id="branch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-    <button class="full green" onclick="addItem()">إضافة المادة</button>
+    <input id="boxes" type="number" min="0" step="1" inputmode="numeric" placeholder="العلب (اختياري)">
+   </div>
+   <button class="green full" onclick="addItem()">＋ إضافة المادة</button>
   </div>
+ </section>
+ <section class="panel">
+  <div class="section-head"><h2>تحتاج إلى متابعة</h2><button class="secondary tiny" onclick="showView('expiry')">عرض الجرد</button></div>
+  <div id="alerts"></div>
+ </section>
+ <section class="panel">
+  <div class="section-head"><h2>اختصارات سريعة</h2></div>
+  <div class="actions"><button class="secondary" onclick="showView('inventory')">عرض المخزون</button><button class="secondary" onclick="showView('archive')">فتح الأرشيف</button></div>
+ </section>
 </section>
 
-<section class="panel">
-  <h2>جرد الإكسباير – الأشهر الثلاثة القادمة</h2>
+<section class="view" id="view-inventory">
+ <section class="panel">
+  <div class="section-head"><h2>المخزون الحالي</h2><span class="pill" id="shownCount">0 مادة</span></div>
+  <input id="search" class="search" placeholder="ابحث باسم المادة أو الباركود..." oninput="renderInventory()" autocomplete="off">
+  <div class="filter-row"><select id="filter" onchange="renderInventory()"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select><select id="statusFilter" onchange="renderInventory()"><option value="الكل">كل الحالات</option><option value="سليمة">سليمة</option><option value="قريبة الانتهاء">قريبة الانتهاء</option><option value="منتهية">منتهية</option></select></div>
+  <div class="table-wrap"><table><thead><tr><th>المادة</th><th>الكارتون</th><th>العلب</th><th>الفرع</th><th>الانتهاء</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="items"></tbody></table></div>
+  <p class="hint">اسحب الجدول أفقياً لرؤية جميع التفاصيل.</p>
+ </section>
+</section>
+
+<section class="view" id="view-expiry">
+ <section class="panel">
+  <div class="section-head"><h2>جرد الصلاحية</h2><span class="pill">3 أشهر متحركة</span></div>
+  <p class="hint">يعرض الشهر الحالي والشهرين التاليين تلقائياً.</p>
   <div class="months" id="months"></div>
-  <div class="note">تتجدد الأشهر تلقائياً مع بداية كل شهر: عند انتهاء الشهر الأول يظهر الشهر الرابع تلقائياً. تبقى تقارير الأشهر السابقة محفوظة في الأرشيف.</div>
+  <div class="notice">تبقى المادة في المخزون حتى تسجيل إخراجها. انتهاء شهر الصلاحية لا يحذف المادة ولا ينقلها تلقائياً.</div>
+ </section>
 </section>
 
-<section class="panel">
-  <h2>المخزون الحالي</h2>
-  <select id="filter" onchange="render()"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-  <input id="search" placeholder="بحث عن مادة..." oninput="render()">
-  <div class="table-wrap"><table>
-    <thead><tr><th>المادة</th><th>الكارتون</th><th>العلب</th><th>الفرع</th><th>الانتهاء</th><th>الحالة</th><th>إجراء</th></tr></thead>
-    <tbody id="items"></tbody>
-  </table></div>
+<section class="view" id="view-archive">
+ <section class="panel">
+  <div class="section-head"><h2>أرشيف الحركات</h2><span class="pill" id="archiveCount">0 سجل</span></div>
+  <p class="hint">تظهر هنا المواد التي أُخرجت من المخزون، ويمكن استعادتها عند الحاجة.</p>
+  <input id="archiveSearch" class="search" placeholder="بحث في الأرشيف..." oninput="renderArchive()">
+  <div class="table-wrap"><table><thead><tr><th>المادة</th><th>الكمية</th><th>الفرع</th><th>الانتهاء</th><th>تاريخ الإخراج</th><th>السبب</th><th>إجراء</th></tr></thead><tbody id="archiveItems"></tbody></table></div>
+ </section>
 </section>
+</main>
+</div>
 
-<section class="panel">
-  <h2>أرشيف الجرد المنتهي</h2>
-  <div class="archive-summary" id="archiveCount">لا توجد سجلات مؤرشفة</div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>المادة</th><th>الكمية</th><th>الفرع</th><th>تاريخ الانتهاء</th><th>تاريخ الأرشفة</th></tr></thead>
-    <tbody id="archiveItems"></tbody>
-  </table></div>
-  <div class="note">عند تجاوز شهر الصلاحية، تُنقل المادة تلقائياً من المخزون النشط إلى الأرشيف بدلاً من حذف سجلها نهائياً، حفاظاً على تاريخ الجرد.</div>
-</section>
+<nav class="bottom"><div class="bottom-inner">
+ <button class="active" data-view="home" onclick="showView('home')"><span>⌂</span>الرئيسية</button>
+ <button data-view="inventory" onclick="showView('inventory')"><span>▤</span>المخزون</button>
+ <button data-view="expiry" onclick="showView('expiry')"><span>◷</span>الجرد</button>
+ <button data-view="archive" onclick="showView('archive')"><span>▣</span>الأرشيف</button>
+</div></nav>
+<div class="toast" id="toast"></div>
 
-<div class="modal-backdrop" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
- <div class="edit-modal">
-  <h2 id="editTitle">تعديل بيانات المادة</h2>
+<div class="modal-bg" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+ <div class="modal"><h3 id="editTitle">تعديل المادة</h3>
   <input id="editName" placeholder="اسم المادة">
-  <input id="editBarcode" placeholder="الباركود (اختياري)">
   <div class="form-grid">
    <input id="editQty" type="number" min="0" step="1" placeholder="الكمية بالكارتون">
-   <input id="editBoxes" type="number" min="0" step="1" placeholder="الكمية بالعلبة">
-   <input id="editExpiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
+   <input id="editBoxes" type="number" min="0" step="1" placeholder="العلب">
+   <input id="editExpiry" type="date" aria-label="تاريخ الانتهاء">
    <select id="editBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+   <input id="editBarcode" class="full" placeholder="الباركود (اختياري)">
   </div>
-  <div class="modal-actions">
-   <button class="green" onclick="saveEdit()">حفظ التعديلات</button>
-   <button class="secondary" onclick="closeEdit()">إلغاء</button>
-  </div>
+  <div class="modal-actions"><button class="green" onclick="saveEdit()">حفظ</button><button class="secondary" onclick="closeEdit()">إلغاء</button></div>
  </div>
 </div>
 
 <script>
-const DATA_KEY="eti_inventory";
-const ARCHIVE_KEY="eti_expiry_archive";
-let data=JSON.parse(localStorage.getItem(DATA_KEY)||"[]");
-let archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");
-
-function monthKey(date){return date.slice(0,7)}
-function currentMonthStart(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)}
-function toISODate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function monthLabel(y,m){return new Intl.DateTimeFormat("ar-IQ",{month:"long",year:"numeric"}).format(new Date(y,m,1))}
-function safeSave(){localStorage.setItem(DATA_KEY,JSON.stringify(data));localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));}
-function status(date){
- const today=new Date();today.setHours(0,0,0,0);
- const end=new Date(date+"T00:00:00");
- const days=Math.ceil((end-today)/86400000);
- if(days<0)return "منتهية";
- if(days<=30)return "قريبة الانتهاء";
- return "سليمة";
-}
-// أرشفة المواد التي أصبح شهر صلاحيتها سابقاً للشهر الحالي، مع الاحتفاظ بسجلاتها.
-function archivePastMonths(){
- const current=toISODate(currentMonthStart()).slice(0,7);
- const keep=[];
- data.forEach(x=>{
-   if(x.expiry && monthKey(x.expiry)<current){
-     archive.push({...x,archivedAt:toISODate(new Date()),archiveReason:"انقضاء شهر الصلاحية"});
-   }else keep.push(x);
- });
- data=keep;
- safeSave();
-}
-function addItem(){
- const name=document.getElementById("name").value.trim();
- const barcode=document.getElementById("barcode").value.trim();
- const qty=Number(document.getElementById("qty").value);
- const boxes=Number(document.getElementById("boxes").value||0);
- const expiry=document.getElementById("expiry").value;
- const branch=document.getElementById("branch").value;
- if(!name||!expiry||!Number.isFinite(qty)||qty<0||!Number.isInteger(qty)||!Number.isInteger(boxes)||boxes<0){
-   alert("يرجى إدخال اسم المادة وتاريخ الانتهاء وكمية صحيحة.");return;
- }
- data.push({id:Date.now().toString(),name,barcode,qty,boxes,expiry,branch});
- safeSave();clearForm();render();alert("تمت إضافة المادة بنجاح.");
-}
-function clearForm(){["name","barcode","qty","boxes","expiry"].forEach(id=>document.getElementById(id).value="")}
-let editingId=null;
-function editItem(id){
- const item=data.find(x=>String(x.id)===String(id));
- if(!item)return;
- editingId=String(id);
- document.getElementById("editName").value=item.name||"";
- document.getElementById("editBarcode").value=item.barcode||"";
- document.getElementById("editQty").value=Number(item.qty||0);
- document.getElementById("editBoxes").value=Number(item.boxes||0);
- document.getElementById("editExpiry").value=item.expiry||"";
- document.getElementById("editBranch").value=item.branch||"الكرخ";
- document.getElementById("editBackdrop").classList.add("show");
-}
-function closeEdit(){editingId=null;document.getElementById("editBackdrop").classList.remove("show");}
-function saveEdit(){
- const item=data.find(x=>String(x.id)===String(editingId));
- if(!item)return;
- const name=document.getElementById("editName").value.trim();
- const barcode=document.getElementById("editBarcode").value.trim();
- const qty=Number(document.getElementById("editQty").value);
- const boxes=Number(document.getElementById("editBoxes").value||0);
- const expiry=document.getElementById("editExpiry").value;
- const branch=document.getElementById("editBranch").value;
- if(!name||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){alert("يرجى التأكد من اسم المادة والتاريخ والكميات.");return;}
- Object.assign(item,{name,barcode,qty,boxes,expiry,branch});
- safeSave();closeEdit();render();alert("تم حفظ التعديلات بنجاح.");
-}
-function removeItem(id){
- if(confirm("هل تريد حذف هذه المادة من المخزون؟ سيبقى الحذف نهائياً.")){
-  data=data.filter(x=>String(x.id)!==String(id));safeSave();render();
- }
-}
-function renderMonths(){
- const base=new Date();const cards=[];
- for(let i=0;i<3;i++){
-   const d=new Date(base.getFullYear(),base.getMonth()+i,1);
-   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
-   const list=data.filter(x=>monthKey(x.expiry)===key);
-   const qty=list.reduce((s,x)=>s+Number(x.qty||0),0);
-   cards.push(`<div class="month-card"><div class="month-head"><strong>${monthLabel(d.getFullYear(),d.getMonth())}</strong><span class="count">${list.length} مادة</span></div><p>إجمالي الكمية: ${qty} كارتون</p>${list.length?`<div class="table-wrap"><table style="min-width:0"><thead><tr><th>المادة</th><th>الكمية</th><th>الانتهاء</th></tr></thead><tbody>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${Number(x.qty||0)}${Number(x.boxes||0)?` + ${Number(x.boxes)} علبة`:""}</td><td>${x.expiry}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">لا توجد مواد تنتهي صلاحيتها في هذا الشهر</div>'}</div>`);
- }
- document.getElementById("months").innerHTML=cards.join("");
-}
-function render(){
- const filter=document.getElementById("filter").value;
- const search=document.getElementById("search").value.toLowerCase();
- const list=data.filter(x=>(filter==="الكل"||x.branch===filter)&&String(x.name||"").toLowerCase().includes(search));
- document.getElementById("total").textContent=data.length;
- document.getElementById("quantity").textContent=data.reduce((s,x)=>s+Number(x.qty||0),0);
- document.getElementById("near").textContent=data.filter(x=>status(x.expiry)==="قريبة الانتهاء").length;
- document.getElementById("expired").textContent=data.filter(x=>status(x.expiry)==="منتهية").length;
- document.getElementById("items").innerHTML=list.length?list.map(x=>`<tr>
- <td>${escapeHTML(x.name)}</td><td>${Number(x.qty||0)}</td><td>${Number(x.boxes||0)}</td><td>${escapeHTML(x.branch||"")}</td><td>${x.expiry}</td>
- <td class="${status(x.expiry)==="سليمة"?"safe":"danger"}">${status(x.expiry)}</td>
- <td class="row-actions"><button class="edit-btn" onclick="editItem('${String(x.id)}')">تعديل</button><button onclick="removeItem('${String(x.id)}')">حذف</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة</td></tr>';
- document.getElementById("archiveCount").textContent=`عدد المواد المؤرشفة: ${archive.length}`;
- document.getElementById("archiveItems").innerHTML=archive.length?archive.slice().reverse().map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${Number(x.qty||0)} كارتون${Number(x.boxes||0)?` و${Number(x.boxes)} علبة`:""}</td><td>${escapeHTML(x.branch||"")}</td><td>${x.expiry}</td><td>${x.archivedAt||"—"}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">لا توجد سجلات مؤرشفة حتى الآن</td></tr>';
- renderMonths();
-}
-function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const DATA_KEY="eti_inventory",ARCHIVE_KEY="eti_expiry_archive";
+let data=[],archive=[],editingId=null;
+try{data=JSON.parse(localStorage.getItem(DATA_KEY)||"[]");if(!Array.isArray(data))data=[]}catch{data=[]}
+try{archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");if(!Array.isArray(archive))archive=[]}catch{archive=[]}
 data=data.map((x,i)=>({...x,id:x.id??("old-"+i),boxes:Number(x.boxes||0)}));
-archivePastMonths();
+archive=archive.map((x,i)=>({...x,id:x.id??("arch-"+i)}));
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(DATA_KEY,JSON.stringify(data));localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function status(date){if(!date)return "غير محدد";const today=new Date();today.setHours(0,0,0,0);const end=new Date(date+"T00:00:00");const days=Math.ceil((end-today)/86400000);return days<0?"منتهية":days<=30?"قريبة الانتهاء":"سليمة"}
+function statusClass(s){return s==="سليمة"?"ok":s==="قريبة الانتهاء"?"soon":"expired"}
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
+function showView(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));window.scrollTo({top:0,behavior:"smooth"});if(name==="inventory")renderInventory();if(name==="archive")renderArchive()}
+function toggleExtra(){$("extraFields").classList.toggle("open")}
+function addItem(){
+ const name=$("name").value.trim(),qtyText=$("qty").value,expiry=$("expiry").value,branch=$("branch").value;
+ const qty=Number(qtyText),boxes=Number($("boxes").value||0),barcode=$("barcode").value.trim();
+ if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("أكمل اسم المادة والكمية والتاريخ بشكل صحيح.");return}
+ if(data.some(x=>barcode&&x.barcode&&x.barcode===barcode&&x.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
+ data.push({id:Date.now().toString(),name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())});save();
+ ["name","qty","expiry","barcode","boxes"].forEach(id=>$(id).value="");$("extraFields").classList.remove("open");
+ render();toast("تمت إضافة المادة بنجاح.");showView("inventory");
+}
+function editItem(id){
+ const x=data.find(v=>String(v.id)===String(id));if(!x)return;editingId=String(id);
+ $("editName").value=x.name||"";$("editQty").value=Number(x.qty||0);$("editBoxes").value=Number(x.boxes||0);$("editExpiry").value=x.expiry||"";$("editBranch").value=x.branch||"الكرخ";$("editBarcode").value=x.barcode||"";
+ $("editBackdrop").classList.add("show");
+}
+function closeEdit(){editingId=null;$("editBackdrop").classList.remove("show")}
+function saveEdit(){
+ const x=data.find(v=>String(v.id)===editingId);if(!x)return;
+ const name=$("editName").value.trim(),qtyText=$("editQty").value,qty=Number(qtyText),boxes=Number($("editBoxes").value||0),expiry=$("editExpiry").value,branch=$("editBranch").value,barcode=$("editBarcode").value.trim();
+ if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("تحقق من الاسم والكمية والتاريخ.");return}
+ Object.assign(x,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())});save();closeEdit();render();toast("تم حفظ التعديلات.");
+}
+function archiveItem(id){
+ const x=data.find(v=>String(v.id)===String(id));if(!x)return;
+ const reason=prompt("سبب إخراج المادة من المخزون (مثلاً: بيع أو تلف أو نفاد):","صرف من المخزون");if(reason===null)return;
+ if(!confirm("تأكيد إخراج «"+x.name+"» من المخزون ونقلها إلى الأرشيف؟"))return;
+ archive.push({...x,archivedAt:dateISO(new Date()),archiveReason:reason.trim()||"صرف من المخزون"});data=data.filter(v=>String(v.id)!==String(id));save();render();toast("تم نقل المادة إلى الأرشيف.");
+}
+function restoreItem(id){
+ const x=archive.find(v=>String(v.id)===String(id));if(!x)return;
+ if(!confirm("استعادة «"+x.name+"» إلى المخزون الحالي؟"))return;
+ const restored={...x};delete restored.archivedAt;delete restored.archiveReason;restored.id=Date.now().toString();data.push(restored);archive=archive.filter(v=>String(v.id)!==String(id));save();render();toast("تمت استعادة المادة.");
+}
+function renderStats(){
+ $("total").textContent=data.length;$("quantity").textContent=data.reduce((s,x)=>s+Number(x.qty||0),0);
+ $("near").textContent=data.filter(x=>status(x.expiry)==="قريبة الانتهاء").length;$("expired").textContent=data.filter(x=>status(x.expiry)==="منتهية").length;
+ const urgent=data.filter(x=>status(x.expiry)!=="سليمة").sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry))).slice(0,5);
+ $("alerts").innerHTML=urgent.length?urgent.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #26394f"><div><b style="font-size:12px">${esc(x.name)}</b><div class="hint" style="margin:2px 0 0">${esc(x.branch)} • ${esc(x.expiry)}</div></div><span class="status ${statusClass(status(x.expiry))}">${status(x.expiry)}</span></div>`).join(""):'<div class="empty">لا توجد مواد تحتاج إلى متابعة حالياً.</div>';
+}
+function renderInventory(){
+ const filter=$("filter").value,st=$("statusFilter").value,q=$("search").value.trim().toLowerCase();
+ const list=data.filter(x=>(filter==="الكل"||x.branch===filter)&&(st==="الكل"||status(x.expiry)===st)&&(`${x.name||""} ${x.barcode||""}`).toLowerCase().includes(q));
+ $("shownCount").textContent=list.length+" مادة";
+ $("items").innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.name)}</td><td>${Number(x.qty||0)}</td><td>${Number(x.boxes||0)}</td><td>${esc(x.branch||"")}</td><td>${esc(x.expiry||"—")}</td><td><span class="status ${statusClass(status(x.expiry))}">${status(x.expiry)}</span></td><td class="row-actions"><button class="gold tiny" onclick="editItem('${esc(x.id)}')">تعديل</button><button class="secondary tiny" onclick="archiveItem('${esc(x.id)}')">إخراج</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة.</td></tr>';
+}
+function monthLabel(y,m){return new Intl.DateTimeFormat("ar-IQ",{month:"long",year:"numeric"}).format(new Date(y,m,1))}
+function renderMonths(){
+ const now=new Date(),cards=[];
+ for(let i=0;i<3;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1),key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),list=data.filter(x=>String(x.expiry||"").slice(0,7)===key),qty=list.reduce((s,x)=>s+Number(x.qty||0),0);
+ cards.push(`<div class="month"><div class="month-top"><b class="month-title">${monthLabel(d.getFullYear(),d.getMonth())}</b><span class="pill">${list.length} مادة</span></div><div class="month-meta">إجمالي الكمية: ${qty} كرتون</div>${list.length?`<div class="table-wrap"><table class="mini"><thead><tr><th>المادة</th><th>الكمية</th><th>التاريخ</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.name)}</td><td>${Number(x.qty||0)}</td><td>${esc(x.expiry)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">لا توجد مواد في هذا الشهر.</div>'}</div>`);
+ }
+ $("months").innerHTML=cards.join("");
+}
+function renderArchive(){
+ const q=$("archiveSearch").value.trim().toLowerCase(),list=archive.slice().reverse().filter(x=>`${x.name||""} ${x.branch||""} ${x.archiveReason||""}`.toLowerCase().includes(q));
+ $("archiveCount").textContent=archive.length+" سجل";
+ $("archiveItems").innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.name)}</td><td>${Number(x.qty||0)} كرتون${Number(x.boxes||0)?" + "+Number(x.boxes)+" علبة":""}</td><td>${esc(x.branch||"")}</td><td>${esc(x.expiry||"—")}</td><td>${esc(x.archivedAt||"—")}</td><td>${esc(x.archiveReason||"—")}</td><td><button class="green tiny" onclick="restoreItem('${esc(x.id)}')">استعادة</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">لا توجد سجلات في الأرشيف.</td></tr>';
+}
+function render(){renderStats();renderInventory();renderMonths();renderArchive()}
+$("today").textContent=new Intl.DateTimeFormat("ar-IQ",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
 render();
 </script>
 </body>
