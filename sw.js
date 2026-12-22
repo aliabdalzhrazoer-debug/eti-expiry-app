@@ -1,6 +1,6 @@
 "use strict";
 const PREFIX="eti-expiry-shell-";
-const CACHE=PREFIX+"bulk-entry-v8";
+const CACHE=PREFIX+"expiry-alert-v9";
 const BASE=self.registration.scope;
 const SDK_BASE="https://www.gstatic.com/firebasejs/13.5.1/";
 const SDK_CACHE="eti-expiry-firebase-sdk-v13.5.1";
@@ -39,4 +39,11 @@ self.addEventListener("fetch",event=>{
    return await cache.match(path)||Response.error();
   })());
  }
+});
+
+// Notification clicks open the expiry view without bypassing authentication.
+self.addEventListener("notificationclick",event=>{
+ if(event.notification.tag!=="eti-expiry-reminder")return;
+ event.notification.close();
+ event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(BASE));if(client){await client.focus();client.postMessage({type:"ETI_OPEN_EXPIRY"});return}await self.clients.openWindow(BASE)})());
 });

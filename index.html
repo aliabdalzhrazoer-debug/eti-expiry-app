@@ -53,6 +53,8 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 @media(max-width:390px){.brand .logo{width:84px;height:56px}.auth-brand #authLogo{width:85px;height:57px}}
 /* Bulk entry */
 #bulkPanel{scroll-margin-top:12px}.bulk-row{border:1px solid var(--line);background:#0d1929;border-radius:14px;padding:12px;margin:10px 0}.bulk-row .section-head{margin-bottom:9px}.bulk-row strong{font-size:13px;color:var(--gold)}.bulk-row label,#bulkPanel>.bulk-label{display:block;font-size:12px;color:var(--muted);font-weight:600}.bulk-row input,#bulkBranch{margin-top:4px}.bulk-totals{color:var(--gold);font-weight:700;font-size:13px;margin:12px 0}.bulk-message{font-size:12px;color:#edcb83;margin:10px 0 0;min-height:18px}.bulk-footer{display:grid;gap:8px}.bulk-footer button{width:100%}
+/* Expiry alarm controls */
+.alarm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-grid button{min-height:48px}.alarm-state{font-size:11px;color:var(--muted);margin:4px 0 0}.alarm-scope{font-size:12px;color:var(--gold);margin:9px 0}.alarm-note{font-size:12px;color:#efc76f;margin:8px 0;min-height:18px}.alarm-test{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-test button{border:1px solid var(--line);box-shadow:none;background:#1b2d43}.alarm-test button:last-child{color:#ffb5b5;border-color:#a94750}
 </style>
 </head>
 <body class="locked">
@@ -149,6 +151,15 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  <section class="panel">
   <div class="section-head"><h2>تحتاج إلى متابعة</h2><button class="secondary tiny" onclick="showView('expiry')">عرض الجرد</button></div>
   <div id="alerts"></div>
+  <p id="alarmSummary" class="alarm-scope" role="status"></p>
+ </section>
+ <section class="panel" id="alarmPanel">
+  <div class="section-head"><h2>🔔 تنبيهات الإكسباير</h2></div>
+  <div class="alarm-grid"><button id="alarmSound" class="green" type="button">تشغيل صوت التنبيه</button><button id="alarmPhone" class="secondary" type="button">تفعيل إشعارات الهاتف</button></div>
+  <p class="alarm-state" id="alarmSoundState">الصوت متوقف.</p><p class="alarm-state" id="alarmPhoneState">إشعارات الهاتف متوقفة.</p>
+  <div class="alarm-test"><button type="button" id="alarmNearTest">♫ تجربة نغمة الاقتراب</button><button type="button" id="alarmExpiredTest">♫ تجربة نغمة الانتهاء</button></div>
+  <p id="alarmNote" class="alarm-note" role="status"></p>
+  <p class="storage-note">تنبيه يومي لكل حالة (30 يوماً، 14 يوماً، ومنتهية) بعد المزامنة. يعمل أثناء تشغيل التطبيق؛ صوت إشعار الهاتف يخضع لإعدادات الجهاز.</p>
  </section>
  <section class="panel">
   <div class="section-head"><h2>اختصارات سريعة</h2></div>
@@ -409,6 +420,7 @@ function clearStored(key){try{localStorage.removeItem(key)}catch{}}
 function stableHash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 function statusLine(message){$("syncStatus").textContent=message;if(window.reportUiReady)renderReportPreview()}
 function syncLabel(){
+ if(window.alarmUiReady)alarmCheck();
  if(busy){statusLine("جارٍ حفظ التغييرات...");return;}
  if(!navigator.onLine||!serverReady){statusLine(hasCache?"نسخة محلية للعرض فقط • بانتظار الاتصال":"بانتظار اتصال آمن بالخادم");return;}
  const time=confirmedSyncAt?new Intl.DateTimeFormat("ar-IQ",{hour:"2-digit",minute:"2-digit"}).format(confirmedSyncAt):"";
@@ -535,7 +547,7 @@ function resetBranchControls(){
  $("filter").value="الكل";$("scopeLabel").textContent="في جميع الفروع";
 }
 function lockApp(message){
- closePassword();bulkReset(null);
+ closePassword();bulkReset(null);alarmReset();
  authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
  detachRecordListener();detachProfileListener();detachStaffListener();
  staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
@@ -544,7 +556,7 @@ function lockApp(message){
  $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
 }
 function suspendEmployee(message){
- closePassword();bulkReset(null);
+ closePassword();bulkReset(null);alarmReset();
  session++;serverReady=false;busy=false;hasCache=false;role=null;memberProfile=null;
  detachRecordListener();closeEdit();data=[];archive=[];render();
  document.body.classList.add("locked");$("authPanel").hidden=false;
@@ -578,7 +590,7 @@ async function handleAuth(user){
 }
 function startWorkspace(user,profile){
  session++;const mySession=session;currentUser=user;role=profile?"employee":"manager";memberProfile=profile;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;if(window.reportUiReady){configureReport(profile);$("reportMessage").textContent="";}
- detachRecordListener();detachStaffListener();closeEdit();bulkReset(profile);
+ detachRecordListener();detachStaffListener();closeEdit();bulkReset(profile);alarmLoad();
  data=[];archive=[];resetBranchControls();$("backupPanel").hidden=!!profile;
  $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;$("changeOwnBtn").hidden=!profile;
  if(profile){
@@ -599,18 +611,18 @@ function startWorkspace(user,profile){
  unsub=ff.onSnapshot(records,{includeMetadataChanges:true},snapshot=>{
   if(mySession!==session)return;
   if(snapshot.metadata.fromCache){
-   serverReady=false;
+   alarmConfirmed=false;serverReady=false;
    if(profile){data=[];archive=[];closeEdit();render()}
    syncLabel();return;
   }
   try{
    const rows=snapshot.docs.map(validCloudRecord);
    if(profile&&rows.some(x=>x.branch!==profile.branch))throw new Error("INVALID");
-   applyCloudRecords(rows);cacheCloudRecords();serverReady=true;confirmedSyncAt=new Date();syncLabel();
-  }catch(e){serverReady=false;data=[];archive=[];render();statusLine("تعذر قراءة سجلات غير صالحة. لا تعدّل البيانات حالياً.")}
+   applyCloudRecords(rows);cacheCloudRecords();serverReady=true;alarmConfirmed=!snapshot.metadata.hasPendingWrites;confirmedSyncAt=new Date();syncLabel();
+  }catch(e){alarmConfirmed=false;serverReady=false;data=[];archive=[];render();statusLine("تعذر قراءة سجلات غير صالحة. لا تعدّل البيانات حالياً.")}
  },error=>{
   if(mySession!==session)return;
-  serverReady=false;
+  alarmConfirmed=false;serverReady=false;
   if(profile||error.code==="permission-denied"){if(isManager())clearStored(CACHE_KEY);data=[];archive=[];hasCache=false;closeEdit();render()}
   statusLine(error.code==="permission-denied"?"لا توجد صلاحية للقراءة • راجع المدير":"تعذر الاتصال • أغلق التطبيق وافتحه مجدداً");
  });
@@ -652,7 +664,7 @@ $("logoutBtn").addEventListener("click",async()=>{
  try{await fa.signOut(auth);clearStored(CACHE_KEY);lockApp("تم تسجيل الخروج.");}
  catch{toast("تعذر تسجيل الخروج. حاول مرة أخرى.")}
 });
-window.addEventListener("offline",()=>{serverReady=false;if(isEmployee())suspendEmployee("انقطع الاتصال. يلزم الإنترنت للتحقق من صلاحيات الموظف.");else syncLabel()});
+window.addEventListener("offline",()=>{alarmConfirmed=false;serverReady=false;if(isEmployee())suspendEmployee("انقطع الاتصال. يلزم الإنترنت للتحقق من صلاحيات الموظف.");else syncLabel()});
 window.addEventListener("online",()=>{syncLabel();if(auth?.currentUser&&auth.currentUser.uid!==OWNER_UID)handleAuth(auth.currentUser)});
 const USERNAME_PATTERN=/^[a-z0-9][a-z0-9._-]{2,31}$/;
 const ALIAS_DOMAIN="@eti-expiry.firebaseapp.com";
@@ -1168,6 +1180,170 @@ async function saveBulk(){
   if(mySession===session){bulkSaving=false;setBusy(false);bulkRender()}
  }
 }
+
+// Local, opt-in expiry sound and device notifications; no database writes.
+let alarmPrefs={sound:false,phone:false},alarmContext=null,alarmNodes=[],alarmGain=null;
+let alarmConfirmed=false,alarmSession=-1,alarmJob=null,alarmDay="",alarmPreviewUntil=0;
+let alarmMemory=new Map();
+const ALARM_KEY="eti-expiry-alert-v1";
+function alarmAccountKey(){return currentUser&&(isManager()||isEmployee())?ALARM_KEY+":"+currentUser.uid+":"+(isEmployee()?memberProfile.branch:"all"):null}
+function alarmRead(key,fallback){if(!key)return fallback;try{const raw=localStorage.getItem(key);if(raw!==null)return JSON.parse(raw)}catch{}return alarmMemory.get(key)??fallback}
+function alarmWrite(key,value){if(!key)return;alarmMemory.set(key,value);try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function alarmPermission(){return typeof Notification!=="undefined"?Notification.permission:"unsupported"}
+function alarmScope(){return alarmAccountKey()!==null&&alarmSession===session}
+function alarmAvailable(){return !!navigator.serviceWorker&&typeof Notification!=="undefined"}
+function alarmDayString(){return dateISO(new Date())}
+function alarmClass(expiry,day=alarmDayString()){
+ const n=(Date.parse(expiry+"T00:00:00Z")-Date.parse(day+"T00:00:00Z"))/86400000;
+ return !Number.isFinite(n)?0:n<0?3:n<=14?2:n<=30?1:0;
+}
+function alarmCounts(rows=data,day=alarmDayString()){
+ const totals=[0,0,0,0];
+ for(const item of rows){if(item.state==="archived")continue;if(isEmployee()&&item.branch!==memberProfile.branch)continue;totals[alarmClass(item.expiry,day)]++}
+ return totals;
+}
+function alarmUi(){
+ if(!window.alarmUiReady)return;
+ $("alarmSound").textContent=alarmPrefs.sound?"إيقاف صوت التنبيه":"تشغيل صوت التنبيه";
+ $("alarmPhone").textContent=alarmPrefs.phone?"إيقاف إشعارات الهاتف":"تفعيل إشعارات الهاتف";
+ $("alarmPhone").disabled=!alarmAvailable();
+ $("alarmSound").setAttribute?.("aria-pressed",String(alarmPrefs.sound));
+ $("alarmPhone").setAttribute?.("aria-pressed",String(alarmPrefs.phone));
+ const counts=alarmCounts();
+ $("alarmSummary").textContent=alarmScope()&&alarmConfirmed&&serverReady?"منتهية: "+counts[3]+" • عاجلة: "+counts[2]+" • قريبة: "+counts[1]:"تظهر التنبيهات بعد المزامنة السحابية.";
+ $("alarmSoundState").textContent=!alarmPrefs.sound?"الصوت متوقف.":alarmContext?.state==="running"?"الصوت مفعّل.":"الصوت مفعّل؛ المس زر تجربة الصوت إذا لم تسمعه.";
+ $("alarmPhoneState").textContent=!alarmAvailable()?"إشعارات الهاتف غير مدعومة في هذا المتصفح.":alarmPermission()==="denied"?"إشعارات الهاتف محظورة في إعدادات المتصفح.":alarmPrefs.phone&&alarmPermission()==="granted"?"إشعارات الهاتف مفعّلة أثناء تشغيل التطبيق.":"إشعارات الهاتف متوقفة.";
+}
+function alarmStopTone(){
+ for(const node of alarmNodes){try{node.stop()}catch{}try{node.disconnect()}catch{}}
+ alarmNodes=[];if(alarmGain){try{alarmGain.disconnect()}catch{}alarmGain=null}
+}
+function alarmCloseContext(){alarmStopTone();if(alarmContext){try{alarmContext.close()?.catch?.(()=>{})}catch{}alarmContext=null}}
+function alarmReset(){
+ alarmSession=-1;alarmConfirmed=false;alarmPrefs={sound:false,phone:false};alarmPreviewUntil=0;alarmCloseContext();alarmUi();
+ // The notification displays only a generic message; clear any shown by this app on logout.
+ try{navigator.serviceWorker?.getRegistration?.().then(reg=>reg?.getNotifications?.({tag:"eti-expiry-reminder"})).then(list=>list?.forEach(n=>n.close())).catch(()=>{})}catch{}
+}
+function alarmLoad(){
+ alarmSession=session;alarmConfirmed=false;alarmDay=alarmDayString();alarmPreviewUntil=0;
+ const pref=alarmRead(alarmAccountKey()+":prefs",{});
+ alarmPrefs={sound:pref?.sound===true,phone:pref?.phone===true};
+ alarmUi();
+}
+function alarmSavePrefs(){alarmWrite(alarmAccountKey()+":prefs",alarmPrefs);alarmUi()}
+async function alarmUnlock(){
+ if(!alarmScope())return false;
+ const mySession=session;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
+  if(!alarmContext||alarmContext.state==="closed")alarmContext=new Ctx();
+  const context=alarmContext;if(context.state!=="running")await context.resume();
+  return alarmScope()&&session===mySession&&alarmContext===context&&context.state==="running";
+ }catch{return false}
+}
+// Original short motifs: ascending crystalline notes for expiry, two descending
+// paired bell phrases for expired stock. Soft envelope prevents clicks.
+const ALARM_MOTIFS={
+ near:[[660,0,.19],[880,.19,.19],[1108.73,.39,.34],[880,.85,.17],[1108.73,1.03,.27]],
+ expired:[[932.33,0,.22],[622.25,.23,.31],[466.16,.58,.25],[932.33,.99,.20],[622.25,1.21,.29],[466.16,1.54,.37]]
+};
+function alarmTone(kind){
+ const ctx=alarmContext;if(!ctx||ctx.state!=="running"||!alarmScope())return false;
+ try{
+  alarmStopTone();
+  const master=ctx.createGain();master.gain.value=.27;master.connect(ctx.destination);alarmGain=master;
+  const base=ctx.currentTime+.035;
+  for(const [freq,offset,dur] of ALARM_MOTIFS[kind]||ALARM_MOTIFS.near){
+   for(const [mul,amp] of [[1,.36],[2,.075]]){
+    const t=base+offset,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.setValueAtTime(freq*mul,t);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.025);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);
+    alarmNodes.push(o);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}};
+    o.start(t);o.stop(t+dur+.04);
+   }
+  }
+  return true;
+ }catch{alarmStopTone();return false}
+}
+async function alarmTest(kind){
+ if(!alarmScope())return;
+ const mySession=session;alarmPreviewUntil=Date.now()+2500;
+ if(await alarmUnlock()&&mySession===session&&alarmTone(kind)){
+  $("alarmNote").textContent=kind==="expired"?"تم تشغيل نغمة المواد المنتهية.":"تم تشغيل نغمة اقتراب الصلاحية.";
+ }else if(session===mySession)$("alarmNote").textContent="تعذر تشغيل الصوت. تأكد من مستوى صوت الهاتف واضغط التجربة مجدداً.";
+ alarmUi();
+}
+async function alarmToggleSound(){
+ if(!alarmScope())return;
+ if(alarmPrefs.sound){alarmPrefs.sound=false;alarmSavePrefs();alarmStopTone();$("alarmNote").textContent="تم إيقاف التنبيه الصوتي.";return}
+ alarmPrefs.sound=true;alarmSavePrefs();await alarmTest("near");alarmUi();
+}
+async function alarmTogglePhone(){
+ if(!alarmScope()||!alarmAvailable())return;
+ const mySession=session;
+ if(alarmPrefs.phone){alarmPrefs.phone=false;alarmSavePrefs();$("alarmNote").textContent="تم إيقاف إشعارات الهاتف.";return}
+ try{
+  const permission=alarmPermission()==="granted"?"granted":await Notification.requestPermission();
+  if(mySession!==session||!alarmScope())return;
+  alarmPrefs.phone=permission==="granted";alarmSavePrefs();
+  $("alarmNote").textContent=alarmPrefs.phone?"تم تفعيل الإشعارات أثناء تشغيل التطبيق.":"لم يتم منح إذن الإشعارات.";
+  await alarmCheck();
+ }catch{if(mySession===session)$("alarmNote").textContent="تعذر طلب الإذن. استخدم Chrome أو متصفحاً يدعم الإشعارات."}
+}
+function alarmPending(counts,delivered){return [1,2,3].filter(level=>counts[level]>0&&!delivered.includes(level))}
+function alarmJobValid(job){return alarmJob===job&&alarmScope()&&session===job.session&&alarmConfirmed&&serverReady&&navigator.onLine&&!busy&&!staffBusy}
+function alarmRecordDelivery(key,day,channel,levels){
+ const old=alarmRead(key,{});
+ const record=old?.day===day?old:{day,sound:[],phone:[]};
+ record[channel]=[...new Set([...(Array.isArray(record[channel])?record[channel]:[]),...levels])];
+ alarmWrite(key,record);
+}
+async function alarmCheck(){
+ alarmUi();
+ if(!alarmScope()||!alarmConfirmed||!serverReady||!navigator.onLine||busy||staffBusy||alarmJob)return;
+ const day=alarmDayString(),counts=alarmCounts(data,day),key=alarmAccountKey()+":daily";
+ if(!counts[1]&&!counts[2]&&!counts[3])return;
+ const daily=alarmRead(key,{}),delivered=daily?.day===day?daily:{sound:[],phone:[]};
+ const sound=alarmPending(counts,Array.isArray(delivered.sound)?delivered.sound:[]);
+ const phone=alarmPending(counts,Array.isArray(delivered.phone)?delivered.phone:[]);
+ const job={session};alarmJob=job;
+ try{
+  let sounded=false;
+  if(alarmPrefs.sound&&sound.length&&alarmContext?.state==="running"&&!document.hidden&&Date.now()>=alarmPreviewUntil){
+   sounded=alarmTone(sound.includes(3)?"expired":"near");
+   if(sounded)alarmRecordDelivery(key,day,"sound",sound);
+  }
+  if(alarmPrefs.phone&&phone.length&&alarmAvailable()&&alarmPermission()==="granted"){
+   const reg=await navigator.serviceWorker.getRegistration();
+   if(alarmJobValid(job)&&alarmPrefs.phone&&reg?.active&&reg.showNotification){
+    // No product or employee identifiers are exposed on the phone lock screen.
+    await reg.showNotification("ETi EXPIRY • متابعة الصلاحية",{
+     body:"توجد مواد تحتاج إلى متابعة. افتح التطبيق لمراجعة جرد الصلاحية.",
+     icon:"./icon-192.png",tag:"eti-expiry-reminder",silent:sounded,data:{view:"expiry"}
+    });
+    if(alarmJobValid(job))alarmRecordDelivery(key,day,"phone",phone);
+   }
+  }
+ }catch{ /* Browser permission and platform failures never interrupt inventory. */ }
+ finally{if(alarmJob===job)alarmJob=null}
+}
+function alarmTick(){
+ if(!alarmScope())return;
+ const today=alarmDayString();
+ if(alarmDay!==today){alarmDay=today;$("today").textContent=new Intl.DateTimeFormat("ar-IQ",{day:"numeric",month:"long",year:"numeric"}).format(new Date());render()}
+ alarmCheck();
+}
+window.alarmUiReady=true;
+$("alarmSound").addEventListener("click",alarmToggleSound);
+$("alarmPhone").addEventListener("click",alarmTogglePhone);
+$("alarmNearTest").addEventListener("click",()=>alarmTest("near"));
+$("alarmExpiredTest").addEventListener("click",()=>alarmTest("expired"));
+window.addEventListener("pointerdown",async()=>{if(alarmScope()&&alarmPrefs.sound&&alarmContext?.state!=="running"){if(await alarmUnlock())alarmCheck()}},{passive:true});
+window.addEventListener("focus",alarmTick);
+document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)alarmTick()});
+if(typeof setInterval==="function")setInterval(alarmTick,60000);
+if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="ETI_OPEN_EXPIRY"&&alarmScope())showView("expiry")});
 
 (async()=>{
  try{
