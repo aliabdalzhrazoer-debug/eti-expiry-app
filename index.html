@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
 <title>ETi EXPIRY | إدارة المخزون</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
 :root{--bg:#080f1c;--card:#111d2e;--card2:#17263a;--line:#293d56;--text:#f3f6fb;--muted:#9eafc4;--gold:#e8bd55;--red:#d93645;--green:#39bd91;--blue:#7daeff;--shadow:0 12px 34px #0005}
@@ -26,6 +31,10 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
 .toast{position:fixed;z-index:30;bottom:78px;left:50%;transform:translateX(-50%);background:#21354b;border:1px solid #526b86;color:#fff;padding:9px 15px;border-radius:12px;font-size:12px;box-shadow:var(--shadow);display:none;max-width:90%;text-align:center}.toast.show{display:block}
 @media(min-width:680px){body{padding:22px 22px 100px}.stats{grid-template-columns:repeat(4,1fr)}.months{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:22px}.brand h1{font-size:27px}.panel{padding:18px}}
 @media(max-width:390px){body{padding-left:9px;padding-right:9px}.panel{padding:12px}.form-grid{gap:6px}.brand h1{font-size:20px}.logo{width:55px}.stat{padding:10px}.stat strong{font-size:22px}}
+.install-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 13px;border:1px solid #405773;border-radius:14px;background:#142238}
+.install-bar[hidden]{display:none}.install-bar strong{font-size:13px}.install-bar small{display:block;color:var(--muted);font-size:11px}.install-bar button{flex:none}
+.storage-note{font-size:11px;color:var(--muted);margin:0 0 12px}
+@media(display-mode:standalone){.install-bar{display:none}}
 </style>
 </head>
 <body>
@@ -41,6 +50,10 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
  </div>
  <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
+<div class="install-bar" id="installBar" hidden>
+ <div><strong>تثبيت التطبيق</strong><small>الوصول إليه مباشرة من الشاشة الرئيسية</small></div>
+ <button class="gold" id="installBtn" type="button">تثبيت</button>
+</div>
 
 <div class="stats">
  <div class="stat"><span class="cap">المواد المسجلة</span><strong id="total">0</strong><small>في جميع الفروع</small></div>
@@ -80,6 +93,15 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
  <section class="panel">
   <div class="section-head"><h2>اختصارات سريعة</h2></div>
   <div class="actions"><button class="secondary" onclick="showView('inventory')">عرض المخزون</button><button class="secondary" onclick="showView('archive')">فتح الأرشيف</button></div>
+ </section>
+ <section class="panel">
+  <div class="section-head"><h2>النسخ الاحتياطي</h2></div>
+  <p class="storage-note">البيانات محفوظة على هذا الجهاز والمتصفح فقط. احفظ نسخة دورياً وقبل تغيير المتصفح أو الهاتف.</p>
+  <div class="actions">
+   <button class="secondary" type="button" id="backupBtn">حفظ نسخة</button>
+   <button class="secondary" type="button" id="restoreBtn">استعادة نسخة</button>
+  </div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
  </section>
 </section>
 
@@ -143,7 +165,21 @@ try{archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");if(!Array.isArra
 data=data.map((x,i)=>({...x,id:x.id??("old-"+i),boxes:Number(x.boxes||0)}));
 archive=archive.map((x,i)=>({...x,id:x.id??("arch-"+i)}));
 const $=id=>document.getElementById(id);
-function save(){localStorage.setItem(DATA_KEY,JSON.stringify(data));localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive))}
+function save(){
+ let previousData,previousArchive,readOK=false;
+ try{
+  previousData=localStorage.getItem(DATA_KEY);previousArchive=localStorage.getItem(ARCHIVE_KEY);readOK=true;
+  localStorage.setItem(DATA_KEY,JSON.stringify(data));localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));return true;
+ }catch(error){
+  if(readOK){try{
+   if(previousData===null)localStorage.removeItem(DATA_KEY);else localStorage.setItem(DATA_KEY,previousData);
+   if(previousArchive===null)localStorage.removeItem(ARCHIVE_KEY);else localStorage.setItem(ARCHIVE_KEY,previousArchive);
+  }catch(rollbackError){console.error("Storage rollback failed",rollbackError)}}
+  try{data=JSON.parse(localStorage.getItem(DATA_KEY)||"[]");archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");render()}catch{}
+  alert("تعذر حفظ التغييرات على هذا الجهاز. تحقق من مساحة التخزين واسمح للمتصفح بحفظ البيانات.");
+  return false;
+ }
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function status(date){if(!date)return "غير محدد";const today=new Date();today.setHours(0,0,0,0);const end=new Date(date+"T00:00:00");const days=Math.ceil((end-today)/86400000);return days<0?"منتهية":days<=30?"قريبة الانتهاء":"سليمة"}
@@ -156,7 +192,7 @@ function addItem(){
  const qty=Number(qtyText),boxes=Number($("boxes").value||0),barcode=$("barcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("أكمل اسم المادة والكمية والتاريخ بشكل صحيح.");return}
  if(data.some(x=>barcode&&x.barcode&&x.barcode===barcode&&x.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
- data.push({id:Date.now().toString(),name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())});save();
+ data.push({id:Date.now().toString(),name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())});if(!save())return;
  ["name","qty","expiry","barcode","boxes"].forEach(id=>$(id).value="");$("extraFields").classList.remove("open");
  render();toast("تمت إضافة المادة بنجاح.");showView("inventory");
 }
@@ -170,18 +206,18 @@ function saveEdit(){
  const x=data.find(v=>String(v.id)===editingId);if(!x)return;
  const name=$("editName").value.trim(),qtyText=$("editQty").value,qty=Number(qtyText),boxes=Number($("editBoxes").value||0),expiry=$("editExpiry").value,branch=$("editBranch").value,barcode=$("editBarcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("تحقق من الاسم والكمية والتاريخ.");return}
- Object.assign(x,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())});save();closeEdit();render();toast("تم حفظ التعديلات.");
+ Object.assign(x,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())});if(!save())return;closeEdit();render();toast("تم حفظ التعديلات.");
 }
 function archiveItem(id){
  const x=data.find(v=>String(v.id)===String(id));if(!x)return;
  const reason=prompt("سبب إخراج المادة من المخزون (مثلاً: بيع أو تلف أو نفاد):","صرف من المخزون");if(reason===null)return;
  if(!confirm("تأكيد إخراج «"+x.name+"» من المخزون ونقلها إلى الأرشيف؟"))return;
- archive.push({...x,archivedAt:dateISO(new Date()),archiveReason:reason.trim()||"صرف من المخزون"});data=data.filter(v=>String(v.id)!==String(id));save();render();toast("تم نقل المادة إلى الأرشيف.");
+ archive.push({...x,archivedAt:dateISO(new Date()),archiveReason:reason.trim()||"صرف من المخزون"});data=data.filter(v=>String(v.id)!==String(id));if(!save())return;render();toast("تم نقل المادة إلى الأرشيف.");
 }
 function restoreItem(id){
  const x=archive.find(v=>String(v.id)===String(id));if(!x)return;
  if(!confirm("استعادة «"+x.name+"» إلى المخزون الحالي؟"))return;
- const restored={...x};delete restored.archivedAt;delete restored.archiveReason;restored.id=Date.now().toString();data.push(restored);archive=archive.filter(v=>String(v.id)!==String(id));save();render();toast("تمت استعادة المادة.");
+ const restored={...x};delete restored.archivedAt;delete restored.archiveReason;restored.id=Date.now().toString();data.push(restored);archive=archive.filter(v=>String(v.id)!==String(id));if(!save())return;render();toast("تمت استعادة المادة.");
 }
 function renderStats(){
  $("total").textContent=data.length;$("quantity").textContent=data.reduce((s,x)=>s+Number(x.qty||0),0);
@@ -211,6 +247,67 @@ function renderArchive(){
 function render(){renderStats();renderInventory();renderMonths();renderArchive()}
 $("today").textContent=new Intl.DateTimeFormat("ar-IQ",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
 render();
+
+let installPrompt=null;
+const installed=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function updateInstallBar(){ $("installBar").hidden=installed(); }
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;updateInstallBar()});
+window.addEventListener("appinstalled",()=>{installPrompt=null;$("installBar").hidden=true;toast("تم تثبيت التطبيق")});
+$("installBtn").addEventListener("click",async()=>{
+ if(installed()){ $("installBar").hidden=true;return; }
+ if(installPrompt){
+  const prompt=installPrompt;installPrompt=null;
+  try{await prompt.prompt();await prompt.userChoice;return}catch{}
+ }
+ alert("من قائمة المتصفح ⋮ اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. إذا ظهر خيار اختصار فقط، افتح الموقع بمتصفح Chrome وحاول مرة أخرى.");
+});
+updateInstallBar();
+
+function exportBackup(){
+ const backup={app:"ETi-Expiry",version:1,exportedAt:new Date().toISOString(),data,archive};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ETi-Expiry-Backup-"+dateISO(new Date())+".json";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ toast("تم طلب تنزيل النسخة الاحتياطية. تحقق من التنزيلات.");
+}
+function validateBackupRecords(records){
+ if(!Array.isArray(records))throw new Error("invalid records");
+ const ids=new Set();
+ return records.map((x,i)=>{
+  if(!x||typeof x!=="object"||Array.isArray(x)||typeof x.name!=="string"||!x.name.trim()||
+     typeof x.branch!=="string"||typeof x.expiry!=="string"||
+     !/^\d{4}-\d{2}-\d{2}$/.test(x.expiry)||!Number.isFinite(Date.parse(x.expiry))||
+     (typeof x.qty!=="number"&&typeof x.qty!=="string")||String(x.qty).trim()===""||
+     !Number.isSafeInteger(Number(x.qty))||Number(x.qty)<0||
+     !Number.isSafeInteger(Number(x.boxes||0))||Number(x.boxes||0)<0)throw new Error("invalid record");
+  let id=String(x.id??"");
+  if(!/^[a-zA-Z0-9_-]+$/.test(id)||ids.has(id)){id="restored-"+Date.now()+"-"+i;while(ids.has(id))id+="x";}
+  ids.add(id);
+  const result={id,name:x.name,branch:x.branch,expiry:x.expiry,qty:Number(x.qty),boxes:Number(x.boxes||0),barcode:typeof x.barcode==="string"?x.barcode:""};
+  for(const key of ["createdAt","updatedAt","archivedAt","archiveReason"]){if(typeof x[key]==="string")result[key]=x[key]}
+  return result;
+ });
+}
+$("backupBtn").addEventListener("click",exportBackup);
+$("restoreBtn").addEventListener("click",()=>$("backupFile").click());
+$("backupFile").addEventListener("change",async event=>{
+ const file=event.target.files[0];event.target.value="";if(!file)return;
+ let incoming,archived;
+ try{
+  if(file.size>10*1024*1024)throw new Error("too large");
+  const b=JSON.parse(await file.text());
+  if(b.app!=="ETi-Expiry"||b.version!==1)throw new Error("invalid backup");
+  incoming=validateBackupRecords(b.data);archived=validateBackupRecords(b.archive);
+ }catch{alert("تعذر استعادة الملف. اختر نسخة احتياطية صالحة من هذا التطبيق (JSON). لم تتغير البيانات.");return;}
+ if(!confirm("ستستبدل النسخة الاحتياطية المخزون والأرشيف الحاليين بـ "+incoming.length+" مادة و"+archived.length+" سجل أرشيف. تأكد من حفظ نسخة البيانات الحالية أولاً. هل تريد الاستمرار؟"))return;
+ data=incoming;archive=archived;if(!save())return;
+ render();toast("تمت استعادة النسخة الاحتياطية بنجاح.");
+});
+if("serviceWorker" in navigator&&window.isSecureContext){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Offline setup unavailable",error)));
+}
+
 </script>
 </body>
 </html>
