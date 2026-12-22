@@ -67,7 +67,7 @@ th{background:#20324b;color:#f0cf7b;font-weight:800}
 td{color:#dce6f3}
 tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
 .safe{color:var(--green);font-weight:800}.danger{color:#ff7b83;font-weight:800}
-.row-actions button{padding:7px 10px;font-size:12px;margin:2px;width:auto}
+.row-actions button{padding:7px 10px;font-size:12px;margin:2px;width:auto}.row-actions .edit-btn{background:linear-gradient(135deg,#b78b2e,#8d681c);box-shadow:none}.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}.modal-backdrop.show{display:flex}.edit-modal{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:#142238;border:1px solid #3b506c;border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.5)}.edit-modal h2{margin-bottom:10px}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.modal-actions button{margin:0}
 .note{font-size:12px;color:#bdcadd;background:#1a2a40;border-right:3px solid var(--gold);padding:11px 12px;border-radius:10px;margin-top:12px}
 .empty{color:#899bb2;text-align:center;padding:15px;font-size:13px}
 .archive-summary{font-size:13px;color:var(--muted);margin-bottom:8px}
@@ -154,6 +154,24 @@ select{appearance:auto}
   <div class="note">عند تجاوز شهر الصلاحية، تُنقل المادة تلقائياً من المخزون النشط إلى الأرشيف بدلاً من حذف سجلها نهائياً، حفاظاً على تاريخ الجرد.</div>
 </section>
 
+<div class="modal-backdrop" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+ <div class="edit-modal">
+  <h2 id="editTitle">تعديل بيانات المادة</h2>
+  <input id="editName" placeholder="اسم المادة">
+  <input id="editBarcode" placeholder="الباركود (اختياري)">
+  <div class="form-grid">
+   <input id="editQty" type="number" min="0" step="1" placeholder="الكمية بالكارتون">
+   <input id="editBoxes" type="number" min="0" step="1" placeholder="الكمية بالعلبة">
+   <input id="editExpiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
+   <select id="editBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  </div>
+  <div class="modal-actions">
+   <button class="green" onclick="saveEdit()">حفظ التعديلات</button>
+   <button class="secondary" onclick="closeEdit()">إلغاء</button>
+  </div>
+ </div>
+</div>
+
 <script>
 const DATA_KEY="eti_inventory";
 const ARCHIVE_KEY="eti_expiry_archive";
@@ -199,6 +217,33 @@ function addItem(){
  safeSave();clearForm();render();alert("تمت إضافة المادة بنجاح.");
 }
 function clearForm(){["name","barcode","qty","boxes","expiry"].forEach(id=>document.getElementById(id).value="")}
+let editingId=null;
+function editItem(id){
+ const item=data.find(x=>String(x.id)===String(id));
+ if(!item)return;
+ editingId=String(id);
+ document.getElementById("editName").value=item.name||"";
+ document.getElementById("editBarcode").value=item.barcode||"";
+ document.getElementById("editQty").value=Number(item.qty||0);
+ document.getElementById("editBoxes").value=Number(item.boxes||0);
+ document.getElementById("editExpiry").value=item.expiry||"";
+ document.getElementById("editBranch").value=item.branch||"الكرخ";
+ document.getElementById("editBackdrop").classList.add("show");
+}
+function closeEdit(){editingId=null;document.getElementById("editBackdrop").classList.remove("show");}
+function saveEdit(){
+ const item=data.find(x=>String(x.id)===String(editingId));
+ if(!item)return;
+ const name=document.getElementById("editName").value.trim();
+ const barcode=document.getElementById("editBarcode").value.trim();
+ const qty=Number(document.getElementById("editQty").value);
+ const boxes=Number(document.getElementById("editBoxes").value||0);
+ const expiry=document.getElementById("editExpiry").value;
+ const branch=document.getElementById("editBranch").value;
+ if(!name||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){alert("يرجى التأكد من اسم المادة والتاريخ والكميات.");return;}
+ Object.assign(item,{name,barcode,qty,boxes,expiry,branch});
+ safeSave();closeEdit();render();alert("تم حفظ التعديلات بنجاح.");
+}
 function removeItem(id){
  if(confirm("هل تريد حذف هذه المادة من المخزون؟ سيبقى الحذف نهائياً.")){
   data=data.filter(x=>String(x.id)!==String(id));safeSave();render();
@@ -226,7 +271,7 @@ function render(){
  document.getElementById("items").innerHTML=list.length?list.map(x=>`<tr>
  <td>${escapeHTML(x.name)}</td><td>${Number(x.qty||0)}</td><td>${Number(x.boxes||0)}</td><td>${escapeHTML(x.branch||"")}</td><td>${x.expiry}</td>
  <td class="${status(x.expiry)==="سليمة"?"safe":"danger"}">${status(x.expiry)}</td>
- <td class="row-actions"><button onclick="removeItem('${String(x.id)}')">حذف</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة</td></tr>';
+ <td class="row-actions"><button class="edit-btn" onclick="editItem('${String(x.id)}')">تعديل</button><button onclick="removeItem('${String(x.id)}')">حذف</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة</td></tr>';
  document.getElementById("archiveCount").textContent=`عدد المواد المؤرشفة: ${archive.length}`;
  document.getElementById("archiveItems").innerHTML=archive.length?archive.slice().reverse().map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${Number(x.qty||0)} كارتون${Number(x.boxes||0)?` و${Number(x.boxes)} علبة`:""}</td><td>${escapeHTML(x.branch||"")}</td><td>${x.expiry}</td><td>${x.archivedAt||"—"}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">لا توجد سجلات مؤرشفة حتى الآن</td></tr>';
  renderMonths();
