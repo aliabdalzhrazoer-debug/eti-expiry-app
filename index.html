@@ -54,8 +54,8 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  <div class="auth-brand"><img src="./icon-192.png" alt=""><div><h1>ETi EXPIRY</h1><p>إدارة المخزون والصلاحية</p></div></div>
  <h2 style="margin:0;color:var(--gold);font-size:19px">تسجيل الدخول</h2>
  <form id="loginForm">
-  <label for="loginEmail">البريد الإلكتروني</label>
-  <input id="loginEmail" type="email" dir="ltr" autocomplete="username" placeholder="البريد الإلكتروني" required>
+  <label for="loginEmail">اسم المستخدم أو البريد الإلكتروني</label>
+  <input id="loginEmail" type="text" dir="ltr" autocomplete="username" autocapitalize="none" placeholder="اسم المستخدم أو البريد الإلكتروني" required>
   <label for="loginPassword">كلمة المرور</label>
   <input id="loginPassword" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور" required>
   <button id="loginBtn" class="green" type="submit" disabled>دخول</button>
@@ -77,27 +77,21 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  </div>
  <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
-<div class="cloudbar"><div><strong id="accountRole">حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><div class="cloudbuttons"><button class="gold tiny" id="staffBtn" hidden>الموظفون</button><button class="secondary tiny" id="logoutBtn">خروج</button></div></div>
+<div class="cloudbar"><div><strong id="accountRole">حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><div class="cloudbuttons"><button class="gold tiny" id="staffBtn" hidden>الموظفون</button><button class="secondary tiny" id="changeOwnBtn" hidden>تغيير كلمة المرور</button><button class="secondary tiny" id="logoutBtn">خروج</button></div></div>
 <section class="panel employee-section" id="staffPanel" hidden>
  <div class="section-head"><h2>إدارة الموظفين</h2><button id="closeStaffBtn" class="secondary tiny">إغلاق</button></div>
  <h3>إضافة موظف</h3>
  <form id="createStaffForm">
   <input id="staffName" maxlength="100" placeholder="اسم الموظف" required>
-  <input id="staffEmail" type="email" maxlength="250" dir="ltr" placeholder="البريد الإلكتروني للموظف" required>
+  <input id="staffUsername" autocapitalize="none" autocomplete="off" maxlength="32" dir="ltr" placeholder="اسم المستخدم (مثال: ahmed01)" required>
+  <input id="staffPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="كلمة المرور (8 أحرف على الأقل)" required>
+  <input id="staffConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="تأكيد كلمة المرور" required>
   <label for="staffBranch">فرع الموظف</label>
   <select id="staffBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-  <button id="createStaffBtn" type="submit" class="green">إنشاء حساب وإرسال رابط كلمة المرور</button>
+  <button id="createStaffBtn" type="submit" class="green">إنشاء حساب الموظف</button>
  </form>
- <p class="hint" id="staffMsg" role="status">يتلقى الموظف رابط تعيين كلمة المرور على بريده الإلكتروني.</p>
- <details><summary>ربط حساب موجود في Firebase</summary>
-  <form id="linkStaffForm">
-   <input id="linkUID" placeholder="معرّف المستخدم (UID)" dir="ltr" maxlength="128" required>
-   <input id="linkName" placeholder="اسم الموظف" maxlength="100" required>
-   <input id="linkEmail" placeholder="البريد الإلكتروني" type="email" maxlength="250" dir="ltr" required>
-   <select id="linkBranch" aria-label="الفرع"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-   <button type="submit" class="secondary" id="linkStaffBtn">ربط الحساب</button>
-  </form>
- </details>
+ <p class="hint" id="staffMsg" role="status">أرسل اسم المستخدم وكلمة المرور للموظف بشكل خاص، ويمكنه تغيير كلمة مروره بعد الدخول.</p>
+ 
  <h3>حسابات الموظفين</h3><div class="employee-list" id="staffList"><p class="hint">جارٍ تحميل الحسابات...</p></div>
 </section>
 <section class="panel migration" id="migrationPanel" hidden><div class="section-head"><h2>نقل بيانات الجهاز</h2></div><p class="hint" id="migrationCount"></p><button class="green" id="migrateBtn" style="width:100%">نقل إلى السحابة</button><p class="hint" style="margin-top:8px">لن تُحذف النسخة المحلية أو تُستبدل بيانات السحابة الموجودة.</p></section>
@@ -193,6 +187,19 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  <button data-view="archive" onclick="showView('archive')"><span>▣</span>الأرشيف</button>
 </div></nav>
 <div class="toast" id="toast"></div>
+<div class="modal-bg" id="passwordBackdrop" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+ <div class="modal">
+  <h3 id="passwordTitle">تعيين كلمة مرور</h3>
+  <p id="passwordHint" class="hint"></p>
+  <form id="passwordForm">
+   <input id="currentPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية" hidden style="margin:4px 0">
+   <input id="newPassword" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)" minlength="8" maxlength="128" required style="margin:4px 0">
+   <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة" minlength="8" maxlength="128" required style="margin:4px 0">
+   <p class="hint" id="passwordMsg" role="status"></p>
+   <div class="modal-actions"><button class="green" id="passwordSave" type="submit">حفظ</button><button class="secondary" id="passwordCancel" type="button">إلغاء</button></div>
+  </form>
+ </div>
+</div>
 
 <div class="modal-bg" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
  <div class="modal"><h3 id="editTitle">تعديل المادة</h3>
@@ -348,6 +355,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){
 
 
 
+
 // Firebase configuration for the registered web app (public client config).
 const firebaseConfig={
  apiKey:"AIzaSyBo0tzlmXcmHHDhXqT7ZrcAN3vggyTbVAE",
@@ -496,14 +504,16 @@ function resetBranchControls(){
  $("filter").value="الكل";$("scopeLabel").textContent="في جميع الفروع";
 }
 function lockApp(message){
+ closePassword();
  authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
  detachRecordListener();detachProfileListener();detachStaffListener();
  staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
  closeEdit();data=[];archive=[];resetBranchControls();render();document.body.classList.add("locked");$("authPanel").hidden=false;
- $("authMsg").textContent=message||"أدخل بريدك الإلكتروني وكلمة المرور.";
+ $("authMsg").textContent=message||"أدخل اسم المستخدم أو البريد الإلكتروني وكلمة المرور.";
  $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
 }
 function suspendEmployee(message){
+ closePassword();
  session++;serverReady=false;busy=false;hasCache=false;role=null;memberProfile=null;
  detachRecordListener();closeEdit();data=[];archive=[];render();
  document.body.classList.add("locked");$("authPanel").hidden=false;
@@ -512,7 +522,7 @@ function suspendEmployee(message){
 function membershipCollection(){return ff.collection(db,"etiExpiryWorkspaces",OWNER_UID,"members")}
 function membershipRef(uid){return ff.doc(membershipCollection(),uid)}
 function validMembership(record){
- return record&&record.active===true&&["الكرخ","الرصافة"].includes(record.branch)&&typeof record.name==="string";
+ return record&&record.active===true&&record.replaced!==true&&["الكرخ","الرصافة"].includes(record.branch)&&typeof record.name==="string";
 }
 async function handleAuth(user){
  if(!user){lockApp();return}
@@ -539,7 +549,7 @@ function startWorkspace(user,profile){
  session++;const mySession=session;currentUser=user;role=profile?"employee":"manager";memberProfile=profile;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
  detachRecordListener();detachStaffListener();closeEdit();
  data=[];archive=[];resetBranchControls();$("backupPanel").hidden=!!profile;
- $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;
+ $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;$("changeOwnBtn").hidden=!profile;
  if(profile){
   for(const id of ["branch","editBranch","filter"]){const e=$(id);e.value=profile.branch;e.disabled=true}
   $("scopeLabel").textContent="فرع "+profile.branch;
@@ -550,7 +560,7 @@ function startWorkspace(user,profile){
   }catch{data=[];archive=[];}}
  }
  render();$("accountRole").textContent=profile?profile.name+" • فرع "+profile.branch:"حساب المدير";
- $("accountEmail").textContent=user.email||"";
+ $("accountEmail").textContent=profile?.username?profile.username:user.email||"";
  document.body.classList.remove("locked");$("authPanel").hidden=true;
  $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");
  const collection=recordsCollection();
@@ -580,7 +590,8 @@ $("cancelAuthBtn").addEventListener("click",async()=>{
 });
 $("resetLoginBtn").addEventListener("click",async()=>{
  const email=$("loginEmail").value.trim();
- if(!auth||!email||!$("loginEmail").checkValidity()){$("authMsg").textContent="اكتب بريدك الإلكتروني أولاً.";return}
+ if(email&&!email.includes("@")){$("authMsg").textContent="اطلب من المدير تعيين كلمة مرور جديدة لاسم المستخدم.";return}
+ if(!auth||!email||!email.includes("@")){$("authMsg").textContent="اكتب بريدك الإلكتروني إذا كنت تدخل بالبريد. وللموظف: راجع المدير.";return}
  $("resetLoginBtn").disabled=true;
  try{await fa.sendPasswordResetEmail(auth,email);$("authMsg").textContent="إذا كان الحساب مسجلاً فسيصلك رابط تعيين كلمة المرور. تحقق من البريد الوارد وغير الهام."}
  catch{$("authMsg").textContent="تعذر إرسال الرابط. تحقق من الاتصال وحاول لاحقاً."}
@@ -591,11 +602,18 @@ $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();if(!auth)return;
  $("loginBtn").disabled=true;$("authMsg").textContent="جارٍ تسجيل الدخول...";
  try{
-  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+  const login=$("loginEmail").value.trim(),password=$("loginPassword").value;
+  let email=login;
+  if(!login.includes("@")){
+   const username=normalizeUsername(login),snap=await ff.getDocFromServer(loginRef(username));
+   if(!snap.exists())throw new Error("INVALID_LOGIN");
+   email=snap.data().loginEmail;
+   if(!validAlias(email))throw new Error("INVALID_LOGIN");
+  }
   await fa.signInWithEmailAndPassword(auth,email,password);
  }catch(e){
-  console.warn("Auth failed",e.code);
-  $("authMsg").textContent=e.code==="auth/network-request-failed"?"تعذر الاتصال. تحقق من الإنترنت.":e.code==="auth/too-many-requests"?"محاولات كثيرة. حاول لاحقاً.":"تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور وإعدادات الحساب.";
+  console.warn("Auth failed",e.code||e.message);
+  $("authMsg").textContent=e.code==="auth/network-request-failed"?"تعذر الاتصال. تحقق من الإنترنت.":e.code==="auth/too-many-requests"?"محاولات كثيرة. حاول لاحقاً.":"تعذر تسجيل الدخول. تحقق من اسم المستخدم أو البريد الإلكتروني وكلمة المرور.";
  }finally{$("loginPassword").value="";$("loginBtn").disabled=false}
 });
 $("logoutBtn").addEventListener("click",async()=>{
@@ -605,6 +623,12 @@ $("logoutBtn").addEventListener("click",async()=>{
 });
 window.addEventListener("offline",()=>{serverReady=false;if(isEmployee())suspendEmployee("انقطع الاتصال. يلزم الإنترنت للتحقق من صلاحيات الموظف.");else syncLabel()});
 window.addEventListener("online",()=>{syncLabel();if(auth?.currentUser&&auth.currentUser.uid!==OWNER_UID)handleAuth(auth.currentUser)});
+const USERNAME_PATTERN=/^[a-z0-9][a-z0-9._-]{2,31}$/;
+const ALIAS_DOMAIN="@eti-expiry.firebaseapp.com";
+function normalizeUsername(value){const username=String(value||"").trim().toLowerCase();if(!USERNAME_PATTERN.test(username))throw new Error("INVALID_USERNAME");return username}
+function validAlias(value){return typeof value==="string"&&/^u-[a-f0-9]{32}@eti-expiry\.firebaseapp\.com$/.test(value)}
+function generateAlias(){return "u-"+crypto.randomUUID().replace(/-/g,"")+ALIAS_DOMAIN}
+function loginRef(username){return ff.doc(db,"etiExpiryWorkspaces",OWNER_UID,"logins",username)}
 function staffMessage(message){$("staffMsg").textContent=message}
 function staffCanWrite(){
  if(!isManager()){toast("إدارة الموظفين متاحة للمدير فقط.");return false}
@@ -612,37 +636,37 @@ function staffCanWrite(){
  if(!navigator.onLine||!serverReady){toast("يلزم الاتصال بالسحابة.");return false}
  return true;
 }
-function setStaffBusy(value){staffBusy=value;$("createStaffBtn").disabled=value;$("linkStaffBtn").disabled=value;$("logoutBtn").disabled=value||busy;renderStaff()}
-function staffData(name,email,branch){
- name=name.trim();email=email.trim().toLowerCase();
- if(!name||name.length>100||!email.includes("@")||email.length>250||!["الكرخ","الرصافة"].includes(branch))throw new Error("INVALID");
- return {name,email,branch,active:true,createdAt:dateISO(new Date()),updatedAt:dateISO(new Date())}
+function setStaffBusy(value){staffBusy=value;$("createStaffBtn").disabled=value;$("logoutBtn").disabled=value||busy;renderStaff()}
+function validPassword(password,confirmPassword){return typeof password==="string"&&password.length>=8&&password.length<=128&&password===confirmPassword}
+function staffData(name,username,branch){
+ name=name.trim();username=normalizeUsername(username);
+ if(!name||name.length>100||!["الكرخ","الرصافة"].includes(branch))throw new Error("INVALID");
+ return {name,username,branch,active:true,replaced:false,createdAt:dateISO(new Date()),updatedAt:dateISO(new Date())}
 }
 function listenStaff(){
  detachStaffListener();const mySession=session;
  staffUnsub=ff.onSnapshot(membershipCollection(),{includeMetadataChanges:true},snap=>{
-  if(mySession!==session||!isManager())return;
-  if(snap.metadata.fromCache)return;
-  staffRows=snap.docs.map(d=>({id:d.id,...d.data()}));staffRows.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));renderStaff();
- },error=>{if(mySession!==session)return;$("staffList").textContent="تعذر قراءة حسابات الموظفين. تحقق من نشر قواعد الصلاحيات الجديدة."});
+  if(mySession!==session||!isManager()||snap.metadata.fromCache)return;
+  staffRows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.replaced!==true);
+  staffRows.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));renderStaff();
+ },error=>{if(mySession===session)$("staffList").textContent="تعذر قراءة حسابات الموظفين. تحقق من قواعد الصلاحيات."});
 }
 function createButton(text,cls,callback){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.disabled=staffBusy;b.addEventListener("click",callback);return b}
 function renderStaff(){
- const list=$("staffList");
- if(!isManager()){list.textContent="";return}
- list.textContent="";
+ const list=$("staffList");list.textContent="";
+ if(!isManager())return;
  if(!staffRows.length){const p=document.createElement("p");p.className="hint";p.textContent="لا توجد حسابات موظفين مفعّلة أو موقوفة.";list.appendChild(p);return}
  for(const m of staffRows){
   const row=document.createElement("div");row.className="employee-row";
   const name=document.createElement("strong");name.textContent=m.name||"موظف";
-  const desc=document.createElement("p");desc.textContent=(m.email||"")+(m.active?" • مفعّل":" • موقوف");
+  const desc=document.createElement("p");desc.textContent=(m.username||m.email||"")+(m.active?" • مفعّل":" • موقوف");
   const controls=document.createElement("div");controls.className="employee-actions";
   const select=document.createElement("select");select.setAttribute("aria-label","فرع "+String(m.name||"الموظف"));select.disabled=staffBusy;
   for(const branch of ["الكرخ","الرصافة"]){const o=document.createElement("option");o.value=branch;o.textContent="فرع "+branch;select.appendChild(o)}
   select.value=m.branch;
   select.addEventListener("change",()=>updateMember(m,{branch:select.value},"تغيير فرع الموظف؟"));
   const toggle=createButton(m.active?"إيقاف":"تفعيل",m.active?"secondary tiny":"green tiny",()=>updateMember(m,{active:!m.active},m.active?"إيقاف وصول هذا الموظف إلى المخزون؟":"إعادة تفعيل حساب هذا الموظف؟"));
-  const reset=createButton("رابط كلمة المرور","secondary tiny",()=>resetStaffPassword(m.email));
+  const reset=createButton(m.username?"تعيين كلمة مرور":"رابط كلمة المرور","secondary tiny",()=>m.username?openPassword(m):resetLegacyPassword(m.email));
   controls.append(select,toggle,reset);row.append(name,desc,controls);list.appendChild(row);
  }
 }
@@ -651,66 +675,136 @@ async function updateMember(m,changes,message){
  if(!confirm(message)){renderStaff();return}
  const attempt=session;setStaffBusy(true);
  try{
-  await ff.updateDoc(membershipRef(m.id),{...changes,updatedAt:dateISO(new Date())});
+  await ff.runTransaction(db,async tx=>{
+   const ref=membershipRef(m.id),snap=await tx.get(ref);
+   if(!snap.exists()||snap.data().replaced===true)throw new Error("CONFLICT");
+   tx.update(ref,{...changes,updatedAt:dateISO(new Date())});
+  });
   if(attempt===session)staffMessage("تم تحديث صلاحيات الموظف.");
  }catch(e){if(attempt===session)staffMessage(cloudError(e))}
  finally{if(attempt===session)setStaffBusy(false)}
 }
-async function resetStaffPassword(email){
- if(!staffCanWrite()||!confirm("إرسال رابط تعيين كلمة المرور إلى "+email+"؟"))return;
+async function resetLegacyPassword(email){
+ if(!staffCanWrite()||!confirm("إرسال رابط تعيين كلمة المرور لهذا الحساب القديم؟"))return;
  const attempt=session;setStaffBusy(true);
- try{await fa.sendPasswordResetEmail(auth,email);if(attempt===session)staffMessage("تم طلب إرسال رابط تعيين كلمة المرور. اطلب من الموظف فحص بريده.")}
+ try{await fa.sendPasswordResetEmail(auth,email);if(attempt===session)staffMessage("تم طلب إرسال الرابط. اطلب من الموظف فحص بريده.")}
  catch{if(attempt===session)staffMessage("تعذر إرسال الرابط. حاول مجدداً لاحقاً.")}
  finally{if(attempt===session)setStaffBusy(false)}
 }
-async function linkMembership(uid,payload){
- if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)||uid===OWNER_UID)throw new Error("INVALID");
- const ref=membershipRef(uid);
- await ff.runTransaction(db,async tx=>{const existing=await tx.get(ref);if(existing.exists())throw new Error("MEMBER_EXISTS");tx.set(ref,payload)});
+async function temporaryAuthAccount(password){
+ const alias=generateAlias();let secondary=null,secondaryAuth=null;
+ try{
+  secondary=appApi.initializeApp(firebaseConfig,"staff-"+crypto.randomUUID());
+  secondaryAuth=fa.initializeAuth(secondary,{persistence:fa.inMemoryPersistence});
+  const credential=await fa.createUserWithEmailAndPassword(secondaryAuth,alias,password);
+  return {uid:credential.user.uid,alias};
+ }finally{
+  if(secondaryAuth){try{await fa.signOut(secondaryAuth)}catch{}}
+  if(secondary){try{await appApi.deleteApp(secondary)}catch{}}
+ }
+}
+async function addUsernameAccount(payload,password){
+ const attempt=session;
+ const existing=await ff.getDocFromServer(loginRef(payload.username));
+ if(existing.exists())throw new Error("USERNAME_EXISTS");
+ const {uid,alias}=await temporaryAuthAccount(password);
+ if(attempt!==session||!isManager())throw new Error("SESSION");
+ await ff.runTransaction(db,async tx=>{
+  const index=loginRef(payload.username),newMember=membershipRef(uid);
+  const [existingLogin,existingMember]=await Promise.all([tx.get(index),tx.get(newMember)]);
+  if(existingLogin.exists()||existingMember.exists())throw new Error("USERNAME_EXISTS");
+  tx.set(newMember,{...payload,email:alias});
+  tx.set(index,{loginEmail:alias});
+ });
+}
+async function rotateUsernameAccount(m,password){
+ const attempt=session;
+ if(!m.username||m.replaced)throw new Error("INVALID");
+ const username=normalizeUsername(m.username);
+ const {uid,alias}=await temporaryAuthAccount(password);
+ if(attempt!==session||!isManager())throw new Error("SESSION");
+ await ff.runTransaction(db,async tx=>{
+  const index=loginRef(username),oldRef=membershipRef(m.id),newRef=membershipRef(uid);
+  const [indexSnap,oldSnap,newSnap]=await Promise.all([tx.get(index),tx.get(oldRef),tx.get(newRef)]);
+  if(!indexSnap.exists()||!oldSnap.exists()||newSnap.exists())throw new Error("CONFLICT");
+  const old=oldSnap.data();
+  if(old.replaced===true||old.username!==username||indexSnap.data().loginEmail!==old.email)throw new Error("CONFLICT");
+  const now=dateISO(new Date());
+  tx.update(oldRef,{active:false,replaced:true,updatedAt:now});
+  tx.set(newRef,{name:old.name,email:alias,username,branch:old.branch,active:old.active,replaced:false,createdAt:old.createdAt,updatedAt:now});
+  tx.set(index,{loginEmail:alias});
+ });
+}
+function friendlyStaffError(e){
+ if(e.message==="USERNAME_EXISTS")return "اسم المستخدم موجود مسبقاً؛ اختر اسماً آخر.";
+ if(e.message==="INVALID_USERNAME")return "اسم المستخدم: 3 إلى 32 حرفاً أو رقماً إنجليزياً، ويمكن استخدام النقطة أو الشرطة أو الشرطة السفلية.";
+ if(e.code==="auth/weak-password"||e.code==="auth/password-does-not-meet-requirements")return "كلمة المرور لا تطابق شروط الأمان. استخدم كلمة مرور أقوى.";
+ if(e.code==="auth/too-many-requests"||e.code==="auth/quota-exceeded")return "تعذر إنشاء حساب الآن بسبب حدود الخدمة. حاول لاحقاً.";
+ return cloudError(e);
 }
 $("staffBtn").addEventListener("click",()=>{if(!isManager())return;$("staffPanel").hidden=!$("staffPanel").hidden;if(!$("staffPanel").hidden)$("staffPanel").scrollIntoView({behavior:"smooth",block:"start"})});
 $("closeStaffBtn").addEventListener("click",()=>{$("staffPanel").hidden=true});
 $("createStaffForm").addEventListener("submit",async event=>{
  event.preventDefault();if(!staffCanWrite())return;
- let payload;try{payload=staffData($("staffName").value,$("staffEmail").value,$("staffBranch").value)}catch{staffMessage("تحقق من اسم الموظف وبريده وفرعه.");return}
- if(!confirm("إنشاء حساب للموظف "+payload.name+" لفرع "+payload.branch+"؟"))return;
- const attempt=session;setStaffBusy(true);staffMessage("جارٍ إنشاء الحساب...");let secondary=null,secondaryAuth=null,newUid=null,linked=false;
+ let payload,password=$("staffPassword").value;
  try{
-  secondary=appApi.initializeApp(firebaseConfig,"staff-"+crypto.randomUUID());
-  secondaryAuth=fa.initializeAuth(secondary,{persistence:fa.inMemoryPersistence});
-  const randomPassword="Aa7!"+crypto.randomUUID()+crypto.randomUUID();
-  const credential=await fa.createUserWithEmailAndPassword(secondaryAuth,payload.email,randomPassword);
-  newUid=credential.user.uid;
-  if(attempt!==session||!isManager())throw new Error("SESSION");
-  await linkMembership(newUid,payload);linked=true;
-  if(attempt!==session)return;
-  $("staffName").value="";$("staffEmail").value="";
-  try{
-   await fa.sendPasswordResetEmail(auth,payload.email);
-   staffMessage("تم إنشاء الحساب وتفعيل صلاحياته. تم طلب إرسال رابط تعيين كلمة المرور إلى بريد الموظف.");
-  }catch{staffMessage("تم إنشاء الحساب وتفعيله، لكن تعذر إرسال رابط كلمة المرور. استخدم زر رابط كلمة المرور بجانب الحساب.")}
- }catch(e){
-  if(attempt!==session)return;
-  if(newUid&&!linked){
-   staffMessage("تم إنشاء حساب Firebase لكن لم تُمنح الصلاحيات. استخدم ربط حساب موجود بعد التحقق من القواعد. معرّف الحساب: "+newUid);
-   $("linkUID").value=newUid;$("linkName").value=payload.name;$("linkEmail").value=payload.email;$("linkBranch").value=payload.branch;
-  }else if(e.code==="auth/email-already-in-use")staffMessage("هذا البريد مسجل مسبقاً. افتح Firebase > Authentication > Users لنسخ معرّف الحساب ثم استخدم ربط حساب موجود.");
-  else staffMessage("تعذر إنشاء الحساب. تحقق من الاتصال وإعدادات تسجيل الدخول. "+String(e.code||""));
- }finally{
-  if(secondaryAuth){try{await fa.signOut(secondaryAuth)}catch{}}
-  if(secondary){try{await appApi.deleteApp(secondary)}catch{}}
-  if(attempt===session)setStaffBusy(false);
- }
+  payload=staffData($("staffName").value,$("staffUsername").value,$("staffBranch").value);
+  if(!validPassword(password,$("staffConfirm").value)){staffMessage("تأكد من تطابق كلمتي المرور وأنهما 8 أحرف على الأقل.");return}
+ }catch(e){staffMessage(friendlyStaffError(e));return}
+ if(!confirm("إنشاء حساب "+payload.username+" للموظف "+payload.name+" في فرع "+payload.branch+"؟"))return;
+ const attempt=session;setStaffBusy(true);staffMessage("جارٍ إنشاء الحساب...");
+ $("staffPassword").value="";$("staffConfirm").value="";
+ try{
+  await addUsernameAccount(payload,password);
+  if(attempt===session){$("staffName").value="";$("staffUsername").value="";staffMessage("تم إنشاء حساب الموظف: "+payload.username+". يمكنه الدخول باسم المستخدم وكلمة المرور التي حددتها.")}
+ }catch(e){if(attempt===session)staffMessage("لم يتم تأكيد إنشاء الحساب. "+friendlyStaffError(e)+" راجع القائمة قبل المحاولة مجدداً.")}
+ finally{password="";if(attempt===session)setStaffBusy(false)}
 });
-$("linkStaffForm").addEventListener("submit",async event=>{
- event.preventDefault();if(!staffCanWrite())return;
- const attempt=session;let payload,uid=$("linkUID").value.trim();
- try{payload=staffData($("linkName").value,$("linkEmail").value,$("linkBranch").value);if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)||uid===OWNER_UID)throw new Error("INVALID")}catch{staffMessage("تحقق من معرّف الموظف وبريده وفرعه.");return}
- if(!confirm("هل تحققت من أن معرّف المستخدم يطابق هذا البريد في Firebase؟"))return;
- setStaffBusy(true);
- try{await linkMembership(uid,payload);staffMessage("تم ربط الحساب وتفعيل صلاحياته. يمكنك إرسال رابط كلمة المرور من القائمة.");$("linkUID").value="";$("linkName").value="";$("linkEmail").value=""}
- catch(e){staffMessage(e.message==="MEMBER_EXISTS"?"الحساب مربوط مسبقاً؛ حدّثه من القائمة.":cloudError(e))}
- finally{if(attempt===session)setStaffBusy(false)}
+let passwordMode=null,passwordMember=null,passwordBusy=false;
+function closePassword(){
+ passwordMode=null;passwordMember=null;passwordBusy=false;
+ const backdrop=$("passwordBackdrop");if(backdrop)backdrop.classList.remove("show");
+ for(const id of ["currentPassword","newPassword","confirmPassword"]){const input=$(id);if(input)input.value=""}
+}
+function openPassword(member){
+ if(member&&!staffCanWrite())return;
+ if(!member&&(!isEmployee()||!navigator.onLine||!serverReady)){toast("يلزم الاتصال بحساب الموظف.");return}
+ closePassword();passwordMode=member?"manager":"self";passwordMember=member||null;
+ $("passwordTitle").textContent=member?"تعيين كلمة مرور جديدة":"تغيير كلمة المرور";
+ $("passwordHint").textContent=member?"سيبقى اسم المستخدم والفرع كما هما. بعد الحفظ سيتوقف الحساب السابق عن الوصول.":"أدخل كلمة مرورك الحالية والجديدة.";
+ $("currentPassword").hidden=!!member;$("currentPassword").required=!member;
+ $("passwordMsg").textContent="";$("passwordSave").disabled=false;$("passwordCancel").disabled=false;
+ $("passwordBackdrop").classList.add("show");
+}
+$("changeOwnBtn").addEventListener("click",()=>openPassword(null));
+$("passwordCancel").addEventListener("click",()=>{if(!passwordBusy)closePassword()});
+$("passwordForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(passwordBusy||!passwordMode)return;
+ const attempt=session,mode=passwordMode,member=passwordMember;
+ let password=$("newPassword").value,old=$("currentPassword").value;
+ if(!validPassword(password,$("confirmPassword").value)){$("passwordMsg").textContent="كلمة المرور الجديدة يجب أن تتطابق وألا تقل عن 8 أحرف.";return}
+ if(mode==="manager"&&!staffCanWrite())return;
+ if(mode==="self"&&(!isEmployee()||!serverReady||!navigator.onLine||!old)){$("passwordMsg").textContent="تحقق من كلمة المرور الحالية والاتصال.";return}
+ passwordBusy=true;$("passwordSave").disabled=true;$("passwordCancel").disabled=true;$("passwordMsg").textContent="جارٍ الحفظ...";
+ if(mode==="manager")setStaffBusy(true);else setBusy(true);
+ try{
+  if(mode==="manager")await rotateUsernameAccount(member,password);
+  else{
+   const user=auth.currentUser;if(!user?.email||user.uid!==currentUser.uid)throw new Error("SESSION");
+   const credential=fa.EmailAuthProvider.credential(user.email,old);
+   await fa.reauthenticateWithCredential(user,credential);
+   await fa.updatePassword(user,password);
+  }
+  if(attempt===session){closePassword();toast("تم تعيين كلمة المرور الجديدة.");if(mode==="manager")staffMessage("تم تغيير بيانات الدخول وبقي اسم المستخدم نفسه. توقف الحساب السابق عن الوصول.")}
+ }catch(e){
+  if(attempt===session)$("passwordMsg").textContent=mode==="self"?"تعذر تغيير كلمة المرور. تحقق من كلمة المرور الحالية وشروط الأمان.":friendlyStaffError(e);
+ }finally{
+  password="";old="";
+  if(attempt===session){
+   if(mode==="manager")setStaffBusy(false);else setBusy(false);
+   passwordBusy=false;$("passwordSave").disabled=false;$("passwordCancel").disabled=false;
+  }
+ }
 });
 
 (async()=>{
