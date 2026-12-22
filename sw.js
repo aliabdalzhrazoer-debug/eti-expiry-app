@@ -1,6 +1,6 @@
 "use strict";
 const PREFIX="eti-expiry-shell-";
-const CACHE=PREFIX+"transparent-logo-v7";
+const CACHE=PREFIX+"bulk-entry-v8";
 const BASE=self.registration.scope;
 const SDK_BASE="https://www.gstatic.com/firebasejs/13.5.1/";
 const SDK_CACHE="eti-expiry-firebase-sdk-v13.5.1";

@@ -51,6 +51,8 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 .report-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}.report-form label{display:block;font-size:11px;color:var(--muted);margin:0 0 4px}.report-form input,.report-form select{width:100%}.report-actions{display:flex;gap:9px;margin:12px 0;flex-wrap:wrap}.report-actions button{flex:1;min-width:135px}.report-summary{background:#20344e;padding:10px 12px;border-radius:10px;font-size:12px;color:#e8edf7;margin:10px 0}.report-priority{display:inline-block;padding:3px 8px;border-radius:7px;font-weight:800;white-space:nowrap;color:white}.report-expired{background:#9E1C29}.report-urgent{background:#D52D3A}.report-medium{background:#AA6010}.report-normal{background:#3266B7}.report-days{display:block;color:var(--muted);white-space:nowrap}.report-table table{min-width:620px}.report-table td:nth-child(1){text-align:right}.report-legend{font-size:10px;color:var(--muted);margin:8px 0}.report-message{min-height:20px;margin:4px 0;font-size:11px;color:#d6c27f}
 .brand .logo{width:96px;height:64px;object-fit:contain;border-radius:0;background:transparent;flex:none}.auth-brand #authLogo{width:100px;height:67px;object-fit:contain;border-radius:0;background:transparent;flex:none}
 @media(max-width:390px){.brand .logo{width:84px;height:56px}.auth-brand #authLogo{width:85px;height:57px}}
+/* Bulk entry */
+#bulkPanel{scroll-margin-top:12px}.bulk-row{border:1px solid var(--line);background:#0d1929;border-radius:14px;padding:12px;margin:10px 0}.bulk-row .section-head{margin-bottom:9px}.bulk-row strong{font-size:13px;color:var(--gold)}.bulk-row label,#bulkPanel>.bulk-label{display:block;font-size:12px;color:var(--muted);font-weight:600}.bulk-row input,#bulkBranch{margin-top:4px}.bulk-totals{color:var(--gold);font-weight:700;font-size:13px;margin:12px 0}.bulk-message{font-size:12px;color:#edcb83;margin:10px 0 0;min-height:18px}.bulk-footer{display:grid;gap:8px}.bulk-footer button{width:100%}
 </style>
 </head>
 <body class="locked">
@@ -129,7 +131,20 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
     <input id="boxes" type="number" min="0" step="1" inputmode="numeric" placeholder="العلب (اختياري)">
    </div>
    <button class="green full" onclick="addItem()">＋ إضافة المادة</button>
+   <button class="secondary full" id="openBulkBtn" onclick="openBulk()">＋ إدخال جماعي للمواد</button>
   </div>
+ </section>
+ <section class="panel" id="bulkPanel" hidden>
+  <div class="section-head"><h2>إدخال جماعي للمواد</h2><button class="secondary tiny" id="bulkCloseBtn" onclick="closeBulk()">إغلاق</button></div>
+  <p class="storage-note">أضف حتى 50 مادة لنفس الفرع، ثم احفظها بضغطة واحدة. سجّل كل تاريخ انتهاء في صف مستقل.</p>
+  <label class="bulk-label" for="bulkBranch">فرع المواد</label>
+  <select id="bulkBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  <div id="bulkRows"></div>
+  <button id="bulkAddBtn" class="add-toggle" onclick="bulkAdd()">＋ إضافة مادة أخرى</button>
+  <div class="bulk-totals" id="bulkTotals"></div>
+  <div class="bulk-footer"><button class="green" id="bulkSaveBtn" onclick="saveBulk()">حفظ جميع المواد</button><button class="secondary" id="bulkClearBtn" onclick="bulkClear()">مسح القائمة</button></div>
+  <p class="bulk-message" id="bulkMessage" role="status" aria-live="polite"></p>
+  <p class="storage-note">القائمة غير المحفوظة تبقى مفتوحة أثناء التنقل، وتُمسح عند تسجيل الخروج أو إعادة تحميل التطبيق.</p>
  </section>
  <section class="panel">
   <div class="section-head"><h2>تحتاج إلى متابعة</h2><button class="secondary tiny" onclick="showView('expiry')">عرض الجرد</button></div>
@@ -247,7 +262,7 @@ async function addItem(){
  const name=$("name").value.trim(),qtyText=$("qty").value,expiry=$("expiry").value,branch=$("branch").value;
  const qty=Number(qtyText),boxes=Number($("boxes").value||0),barcode=$("barcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("أكمل اسم المادة والكمية والتاريخ بشكل صحيح.");return}
- if(data.some(x=>barcode&&x.barcode&&x.barcode===barcode&&x.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
+ if(data.some(x=>barcode&&x.barcode&&x.barcode===barcode&&x.branch===branch&&x.expiry===expiry)){toast("هذا الباركود مسجل مسبقاً لهذا التاريخ في الفرع.");return}
  if(!await cloudCreate({name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())}))return;
  ["name","qty","expiry","barcode","boxes"].forEach(id=>$(id).value="");$("extraFields").classList.remove("open");
  toast("تمت إضافة المادة وحفظها سحابياً.");showView("inventory");
@@ -263,7 +278,7 @@ async function saveEdit(){
  const x=data.find(v=>String(v.id)===editingId);if(!x)return;
  const name=$("editName").value.trim(),qtyText=$("editQty").value,qty=Number(qtyText),boxes=Number($("editBoxes").value||0),expiry=$("editExpiry").value,branch=$("editBranch").value,barcode=$("editBarcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("تحقق من الاسم والكمية والتاريخ.");return}
- if(data.some(v=>v.id!==x.id&&barcode&&v.barcode===barcode&&v.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
+ if(data.some(v=>v.id!==x.id&&barcode&&v.barcode===barcode&&v.branch===branch&&v.expiry===expiry)){toast("هذا الباركود مسجل مسبقاً لهذا التاريخ في الفرع.");return}
  if(!await cloudChange(x.id,editingRev,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())}))return;closeEdit();toast("تم حفظ التعديلات سحابياً.");
 }
 async function archiveItem(id){
@@ -520,7 +535,7 @@ function resetBranchControls(){
  $("filter").value="الكل";$("scopeLabel").textContent="في جميع الفروع";
 }
 function lockApp(message){
- closePassword();
+ closePassword();bulkReset(null);
  authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
  detachRecordListener();detachProfileListener();detachStaffListener();
  staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
@@ -529,7 +544,7 @@ function lockApp(message){
  $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
 }
 function suspendEmployee(message){
- closePassword();
+ closePassword();bulkReset(null);
  session++;serverReady=false;busy=false;hasCache=false;role=null;memberProfile=null;
  detachRecordListener();closeEdit();data=[];archive=[];render();
  document.body.classList.add("locked");$("authPanel").hidden=false;
@@ -563,7 +578,7 @@ async function handleAuth(user){
 }
 function startWorkspace(user,profile){
  session++;const mySession=session;currentUser=user;role=profile?"employee":"manager";memberProfile=profile;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;if(window.reportUiReady){configureReport(profile);$("reportMessage").textContent="";}
- detachRecordListener();detachStaffListener();closeEdit();
+ detachRecordListener();detachStaffListener();closeEdit();bulkReset(profile);
  data=[];archive=[];resetBranchControls();$("backupPanel").hidden=!!profile;
  $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;$("changeOwnBtn").hidden=!profile;
  if(profile){
@@ -1035,6 +1050,124 @@ $("reportMonth").innerHTML=ETiReport.months.map((n,i)=>'<option value="'+(i+1)+'
 for(const id of ["reportMonth","reportYear","reportBranch","reportKeeper","reportWarehouse"])$(id).addEventListener("input",renderReportPreview);
 $("reportPDF").addEventListener("click",()=>exportMonthlyReport("pdf"));$("reportXLSX").addEventListener("click",()=>exportMonthlyReport("xlsx"));
 window.reportUiReady=true;configureReport(null);renderReportPreview();
+
+// Multi-entry drafts are scoped to the current signed-in session.
+let bulkDraft=[],bulkSerial=0,bulkSaving=false;
+const BULK_LIMIT=50;
+function bulkNewRow(){return {key:++bulkSerial,id:"r-"+crypto.randomUUID(),name:"",qty:"",boxes:"",expiry:"",barcode:""}}
+function bulkReset(profile){
+ bulkDraft=[];bulkSaving=false;
+ $("bulkPanel").hidden=true;$("bulkBranch").value=profile?.branch||"الكرخ";$("bulkBranch").disabled=!!profile;
+ $("bulkMessage").textContent="";bulkRender();
+}
+function openBulk(){
+ if(!isManager()&&!isEmployee())return;
+ if(!$("bulkPanel").hidden)return;
+ if(!bulkDraft.length){bulkDraft.push(bulkNewRow());$("bulkBranch").value=isEmployee()?memberProfile.branch:$("branch").value}
+ $("bulkPanel").hidden=false;bulkRender();$("bulkPanel").scrollIntoView?.({behavior:"smooth",block:"start"});
+}
+function closeBulk(){if(!bulkSaving)$("bulkPanel").hidden=true}
+function bulkHasInput(row){return ["name","qty","boxes","expiry","barcode"].some(k=>String(row[k]).trim()!=="")}
+function bulkSummary(){
+ const rows=bulkDraft.filter(bulkHasInput);
+ const sum=k=>rows.reduce((n,r)=>n+(Number.isSafeInteger(Number(r[k]))&&Number(r[k])>=0?Number(r[k]):0),0);
+ $("bulkTotals").textContent=rows.length+" مادة • "+sum("qty")+" كارتون • "+sum("boxes")+" علبة";
+ $("bulkSaveBtn").textContent="حفظ جميع المواد ("+rows.length+")";
+ $("bulkSaveBtn").disabled=bulkSaving||!rows.length;
+ $("bulkAddBtn").disabled=bulkSaving||bulkDraft.length>=BULK_LIMIT;
+ $("bulkClearBtn").disabled=bulkSaving||!rows.length;
+ $("bulkCloseBtn").disabled=bulkSaving;
+ $("openBulkBtn").disabled=bulkSaving;
+ $("bulkBranch").disabled=bulkSaving||isEmployee();
+}
+function bulkRender(){
+ const disabled=bulkSaving?" disabled":"";
+ const field=(r,k,label,type,extra="")=>`<label class="${k==="name"||k==="barcode"?"full":""}">${label}<input aria-label="${label}" type="${type}" value="${esc(r[k])}" ${extra}${disabled} oninput="bulkField(${r.key},'${k}',this.value)"></label>`;
+ $("bulkRows").innerHTML=bulkDraft.map((r,i)=>`<div class="bulk-row"><div class="section-head"><strong>المادة ${i+1}</strong><button type="button" class="secondary tiny"${disabled} onclick="bulkRemove(${r.key})">حذف</button></div><div class="form-grid">${field(r,"name","اسم المادة","text",'maxlength="250" placeholder="اسم المادة" autocomplete="off"')}${field(r,"qty","الكارتين","number",'min="0" step="1" inputmode="numeric" placeholder="0"')}${field(r,"boxes","العلب (اختياري)","number",'min="0" step="1" inputmode="numeric" placeholder="0"')}<div class="full">${field(r,"expiry","تاريخ انتهاء الصلاحية","date")}</div>${field(r,"barcode","الباركود (اختياري)","text",'maxlength="120" autocomplete="off"')}</div></div>`).join("");
+ bulkSummary();
+}
+function bulkField(key,field,value){
+ if(bulkSaving||!["name","qty","boxes","expiry","barcode"].includes(field))return;
+ const row=bulkDraft.find(r=>r.key===key);if(row)row[field]=value;
+ bulkSummary();
+}
+function bulkAdd(){if(bulkSaving||bulkDraft.length>=BULK_LIMIT)return;bulkDraft.push(bulkNewRow());bulkRender()}
+function bulkRemove(key){
+ if(bulkSaving)return;
+ bulkDraft=bulkDraft.filter(r=>r.key!==key);if(!bulkDraft.length)bulkDraft.push(bulkNewRow());bulkRender();
+}
+function bulkClear(){
+ if(bulkSaving||!confirm("مسح كل المواد غير المحفوظة في هذه القائمة؟"))return;
+ bulkDraft=[bulkNewRow()];$("bulkMessage").textContent="";bulkRender();
+}
+function bulkEntries(branch){
+ if(!["الكرخ","الرصافة"].includes(branch))throw new Error("اختر الفرع الصحيح.");
+ const entries=[],seen=new Set();
+ for(let i=0;i<bulkDraft.length;i++){
+  const row=bulkDraft[i];if(!bulkHasInput(row))continue;
+  const name=row.name.trim(),qty=Number(row.qty),boxes=Number(row.boxes||0),expiry=row.expiry,barcode=row.barcode.trim();
+  const parsed=new Date(expiry+"T00:00:00Z");
+  if(!name||name.length>250||row.qty.trim()===""||!Number.isSafeInteger(qty)||qty<0||!Number.isSafeInteger(boxes)||boxes<0||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||!Number.isFinite(+parsed)||parsed.toISOString().slice(0,10)!==expiry||barcode.length>120)
+   throw new Error("المادة "+(i+1)+": تحقق من الاسم والكمية وتاريخ الانتهاء.");
+  const signature=JSON.stringify([barcode,branch,expiry]);
+  if(barcode&&(seen.has(signature)||data.some(x=>x.id!==row.id&&x.barcode===barcode&&x.branch===branch&&x.expiry===expiry)))
+   throw new Error("المادة "+(i+1)+": هذا الباركود موجود لنفس الفرع وتاريخ الانتهاء.");
+  if(barcode)seen.add(signature);
+  entries.push({key:row.key,id:row.id,payload:{...cleanFields({name,qty,boxes,expiry,barcode,branch},"active"),rev:1}});
+ }
+ return entries;
+}
+async function saveBulk(){
+ if(bulkSaving||!canWrite())return;
+ const branch=isEmployee()?memberProfile.branch:$("bulkBranch").value;
+ let entries;
+ try{entries=bulkEntries(branch)}catch(e){$("bulkMessage").textContent=e.message;return}
+ if(!entries.length){$("bulkMessage").textContent="أضف مادة واحدة على الأقل.";return}
+ const mySession=session,chunkSize=isEmployee()?6:50;
+ let saved=0;bulkSaving=true;setBusy(true);bulkRender();
+ $("bulkMessage").textContent="جارٍ حفظ "+entries.length+" مادة...";
+ try{
+  for(let n=0;n<entries.length;n+=chunkSize){
+   if(mySession!==session)return;
+   if(!navigator.onLine||!serverReady||(isEmployee()&&memberProfile.branch!==branch)||(!isEmployee()&&!isManager()))throw new Error("CONNECTION");
+   const chunk=entries.slice(n,n+chunkSize);
+   // Verify previously attempted ids directly with the server before retrying.
+   const pending=[];
+   for(const e of chunk){
+    const row=bulkDraft.find(r=>r.key===e.key);
+    let verified=false;
+    if(row?.attempted){
+     let snap=null;try{snap=await ff.getDocFromServer(recordRef(e.id))}catch{}
+     if(mySession!==session)return;
+     if(snap?.exists()&&!snap.metadata?.hasPendingWrites){
+      const record=snap.data();
+      if(!Object.entries(e.payload).every(([k,v])=>k==="createdAt"||record[k]===v))throw new Error("CONFLICT");
+      verified=true;
+     }
+    }
+    if(!verified)pending.push(e);
+   }
+   if(pending.length){
+    if(mySession!==session)return;
+    const batch=ff.writeBatch(db);
+    for(const e of pending){const row=bulkDraft.find(r=>r.key===e.key);if(row)row.attempted=true;batch.set(recordRef(e.id),e.payload)}
+    await batch.commit();
+   }
+   if(mySession!==session)return;
+   const confirmed=new Set(chunk.map(e=>e.key));bulkDraft=bulkDraft.filter(r=>!confirmed.has(r.key));saved+=chunk.length;
+   $("bulkMessage").textContent="تم حفظ "+saved+" من "+entries.length+" مادة.";
+   bulkRender();
+  }
+  bulkDraft=[bulkNewRow()];
+  $("bulkMessage").textContent="تم حفظ جميع المواد ("+saved+") سحابياً بنجاح.";
+  toast("تم حفظ "+saved+" مادة سحابياً.");
+ }catch(e){
+  if(mySession!==session)return;
+  $("bulkMessage").textContent="تم تأكيد حفظ "+saved+" مادة. بقي "+(entries.length-saved)+" غير مؤكدة. "+cloudError(e)+" راجع المخزون قبل إعادة المحاولة.";
+ }finally{
+  if(mySession===session){bulkSaving=false;setBusy(false);bulkRender()}
+ }
+}
 
 (async()=>{
  try{
