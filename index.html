@@ -55,6 +55,8 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 #bulkPanel{scroll-margin-top:12px}.bulk-row{border:1px solid var(--line);background:#0d1929;border-radius:14px;padding:12px;margin:10px 0}.bulk-row .section-head{margin-bottom:9px}.bulk-row strong{font-size:13px;color:var(--gold)}.bulk-row label,#bulkPanel>.bulk-label{display:block;font-size:12px;color:var(--muted);font-weight:600}.bulk-row input,#bulkBranch{margin-top:4px}.bulk-totals{color:var(--gold);font-weight:700;font-size:13px;margin:12px 0}.bulk-message{font-size:12px;color:#edcb83;margin:10px 0 0;min-height:18px}.bulk-footer{display:grid;gap:8px}.bulk-footer button{width:100%}
 /* Expiry alarm controls */
 .alarm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-grid button{min-height:48px}.alarm-state{font-size:11px;color:var(--muted);margin:4px 0 0}.alarm-scope{font-size:12px;color:var(--gold);margin:9px 0}.alarm-note{font-size:12px;color:#efc76f;margin:8px 0;min-height:18px}.alarm-test{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-test button{border:1px solid var(--line);box-shadow:none;background:#1b2d43}.alarm-test button:last-child{color:#ffb5b5;border-color:#a94750}
+/* Manager-only activity viewer */
+.activity-launch{width:100%;margin-top:10px;background:#20354f;border:1px solid var(--line);box-shadow:none;color:var(--gold)}.activity-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.activity-controls input{grid-column:1/-1}.activity-list{display:grid;gap:10px;margin:10px 0}.activity-row{border:1px solid var(--line);border-radius:13px;background:#0d1929;padding:12px;overflow-wrap:anywhere}.activity-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.activity-top strong{font-size:14px;color:var(--text)}.activity-badge{font-size:10px;font-weight:800;padding:4px 7px;color:#96eecb;background:#155044;border-radius:7px;flex-shrink:0}.activity-warn{color:#ffb4be;background:#5e2535}.activity-meta{font-size:11px;color:var(--muted);margin-top:6px}.activity-meta b{color:var(--gold)}.activity-qty{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.activity-qty>div{border-radius:9px;background:#192c43;padding:8px}.activity-qty small{display:block;color:var(--muted);font-size:10px}.activity-qty b{font-size:12px}.activity-delta{color:var(--gold);font-size:12px;font-weight:800}.activity-foot{display:flex;gap:8px;margin-top:8px}.activity-foot button{flex:1}
 </style>
 </head>
 <body class="locked">
@@ -82,6 +84,20 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
 <div class="cloudbar"><div><strong id="accountRole">حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><div class="cloudbuttons"><button class="gold tiny" id="staffBtn" hidden>الموظفون</button><button class="secondary tiny" id="changeOwnBtn" hidden>تغيير كلمة المرور</button><button class="secondary tiny" id="logoutBtn">خروج</button></div></div>
+<button id="activityBtn" class="activity-launch" type="button" hidden>سجل نشاط الموظفين والمدير</button>
+<section class="panel" id="activityPanel" hidden>
+ <div class="section-head"><h2>سجل نشاط المخزون</h2><button class="secondary tiny" id="activityClose" type="button">إغلاق</button></div>
+ <p class="storage-note">خاص بالمدير • يُسجّل من نفّذ الإضافة أو التعديل أو الإخراج أو الاستعادة، مع الكمية قبل وبعد. يبدأ التسجيل من هذا التحديث.</p>
+ <div class="activity-controls">
+  <input id="activitySearch" placeholder="ابحث باسم الموظف أو المادة..." autocomplete="off">
+  <select id="activityBranch" aria-label="الفرع"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  <select id="activityFilter" aria-label="نوع العملية"><option value="all">كل العمليات</option><option value="add">إضافة</option><option value="qty">تعديل كمية</option><option value="edit">كل التعديلات</option><option value="archive">إخراج</option><option value="restore">استعادة</option></select>
+ </div>
+ <p class="hint" id="activityCount"></p><p class="auth-msg" id="activityMessage" role="status"></p>
+ <div id="activityList" class="activity-list"></div>
+ <p class="storage-note">البحث ضمن السجلات المحمّلة؛ استخدم عرض المزيد للوصول إلى عمليات أقدم.</p>
+ <div class="activity-foot"><button class="secondary" id="activityRefresh" type="button">تحديث السجل</button><button class="gold" id="activityMore" type="button" hidden>عرض المزيد</button></div>
+</section>
 <section class="panel employee-section" id="staffPanel" hidden>
  <div class="section-head"><h2>إدارة الموظفين</h2><button id="closeStaffBtn" class="secondary tiny">إغلاق</button></div>
  <h3>إضافة موظف</h3>
@@ -470,7 +486,7 @@ async function cloudCreate(item){
   if(isEmployee()&&payload.branch!==memberProfile.branch)throw new Error("INVALID");
   // The employee has no permission to read an uncreated document. A random id
   // plus a creation-only revision rule prevents overwriting an existing record.
-  await ff.setDoc(ref,payload);
+  const batch=ff.writeBatch(db);writeTracked(batch,id,null,payload);await batch.commit();
   return session===mySession;
  }catch(e){toast(cloudError(e));return false}
  finally{if(session===mySession)setBusy(false)}
@@ -484,7 +500,7 @@ async function cloudChange(id,expectedRev,changes){
    const snap=await tx.get(ref);if(!snap.exists()||snap.data().rev!==expectedRev)throw new Error("CONFLICT");
    const merged={...snap.data(),...changes};
    if(isEmployee()&&(snap.data().branch!==memberProfile.branch||merged.branch!==memberProfile.branch))throw new Error("INVALID");
-   tx.set(ref,{...cleanFields(merged,merged.state),rev:expectedRev+1});
+   if(session!==mySession)throw new Error("SESSION");writeTracked(tx,id,snap.data(),{...cleanFields(merged,merged.state),rev:expectedRev+1});
   });
   return session===mySession;
  }catch(e){toast(cloudError(e));return false}
@@ -514,14 +530,14 @@ async function importRecords(incoming,archived,isMigration){
  }catch(e){alert("لم تُنقل أي مادة. توجد بيانات غير صالحة في النسخة. احتفظ بالنسخة الاحتياطية.");return}
  setBusy(true);let added=0,skipped=0;
  try{
-  for(let i=0;i<rows.length;i+=50){
+  for(let i=0;i<rows.length;i+=4){
    if(session!==mySession)throw new Error("SESSION");
-   const part=rows.slice(i,i+50);
+   const part=rows.slice(i,i+4);
    const stats=await ff.runTransaction(db,async tx=>{
     const refs=part.map(x=>recordRef(x.id));
     const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
     let add=0,skip=0;
-    for(let j=0;j<refs.length;j++){if(snaps[j].exists())skip++;else{tx.set(refs[j],part[j].payload);add++}}
+    for(let j=0;j<refs.length;j++){if(snaps[j].exists())skip++;else{if(session!==mySession)throw new Error("SESSION");writeTracked(tx,part[j].id,null,part[j].payload);add++}}
     return {add,skip};
    });
    added+=stats.add;skipped+=stats.skip;
@@ -547,7 +563,7 @@ function resetBranchControls(){
  $("filter").value="الكل";$("scopeLabel").textContent="في جميع الفروع";
 }
 function lockApp(message){
- closePassword();bulkReset(null);alarmReset();
+ closePassword();bulkReset(null);alarmReset();activityReset(false);
  authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
  detachRecordListener();detachProfileListener();detachStaffListener();
  staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
@@ -556,7 +572,7 @@ function lockApp(message){
  $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
 }
 function suspendEmployee(message){
- closePassword();bulkReset(null);alarmReset();
+ closePassword();bulkReset(null);alarmReset();activityReset(false);
  session++;serverReady=false;busy=false;hasCache=false;role=null;memberProfile=null;
  detachRecordListener();closeEdit();data=[];archive=[];render();
  document.body.classList.add("locked");$("authPanel").hidden=false;
@@ -590,7 +606,7 @@ async function handleAuth(user){
 }
 function startWorkspace(user,profile){
  session++;const mySession=session;currentUser=user;role=profile?"employee":"manager";memberProfile=profile;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;if(window.reportUiReady){configureReport(profile);$("reportMessage").textContent="";}
- detachRecordListener();detachStaffListener();closeEdit();bulkReset(profile);alarmLoad();
+ detachRecordListener();detachStaffListener();closeEdit();bulkReset(profile);alarmLoad();activityReset(!profile);
  data=[];archive=[];resetBranchControls();$("backupPanel").hidden=!!profile;
  $("staffBtn").hidden=!!profile;$("staffPanel").hidden=true;$("changeOwnBtn").hidden=!profile;
  if(profile){
@@ -1135,7 +1151,7 @@ async function saveBulk(){
  let entries;
  try{entries=bulkEntries(branch)}catch(e){$("bulkMessage").textContent=e.message;return}
  if(!entries.length){$("bulkMessage").textContent="أضف مادة واحدة على الأقل.";return}
- const mySession=session,chunkSize=isEmployee()?6:50;
+ const mySession=session,chunkSize=isEmployee()?2:4;
  let saved=0;bulkSaving=true;setBusy(true);bulkRender();
  $("bulkMessage").textContent="جارٍ حفظ "+entries.length+" مادة...";
  try{
@@ -1162,7 +1178,7 @@ async function saveBulk(){
    if(pending.length){
     if(mySession!==session)return;
     const batch=ff.writeBatch(db);
-    for(const e of pending){const row=bulkDraft.find(r=>r.key===e.key);if(row)row.attempted=true;batch.set(recordRef(e.id),e.payload)}
+    for(const e of pending){const row=bulkDraft.find(r=>r.key===e.key);if(row)row.attempted=true;writeTracked(batch,e.id,null,e.payload)}
     await batch.commit();
    }
    if(mySession!==session)return;
@@ -1344,6 +1360,104 @@ window.addEventListener("focus",alarmTick);
 document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)alarmTick()});
 if(typeof setInterval==="function")setInterval(alarmTick,60000);
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="ETI_OPEN_EXPIRY"&&alarmScope())showView("expiry")});
+
+// Every inventory write is paired with an immutable audit record.
+const ACTIVITY_PAGE=50;
+function activityCollection(){return ff.collection(db,"etiExpiryWorkspaces",OWNER_UID,"activity")}
+function activityRef(id,rev){return ff.doc(activityCollection(),id+"_"+String(rev))}
+function activityAction(before,after){
+ if(!before)return "add";
+ if(before.state!==after.state)return after.state==="archived"?"archive":"restore";
+ return "edit";
+}
+function activityPayload(id,before,after){
+ if(!isManager()&&!isEmployee())throw new Error("INVALID");
+ return {
+  recordId:id,rev:after.rev,name:after.name,branch:after.branch,expiry:after.expiry,
+  beforeQty:before?.qty??0,beforeBoxes:before?.boxes??0,beforeState:before?.state??"none",
+  afterQty:after.qty,afterBoxes:after.boxes,afterState:after.state,
+  action:activityAction(before,after),
+  actorUid:currentUser.uid,actorRole:isManager()?"manager":"employee",
+  actorName:isManager()?"المدير":memberProfile.name,
+  actorUsername:isManager()?"":String(memberProfile.username||""),
+  at:ff.serverTimestamp()
+ };
+}
+function writeTracked(writer,id,before,after){
+ writer.set(recordRef(id),after);
+ writer.set(activityRef(id,after.rev),activityPayload(id,before,after));
+}
+// The manager-only viewer loads bounded pages directly from the server.
+let activityRows=[],activityLast=null,activityMore=false,activityLoading=false,activityGeneration=0;
+function activityReset(manager=false){
+ activityGeneration++;activityRows=[];activityLast=null;activityMore=false;activityLoading=false;
+ $("activityBtn").hidden=!manager;$("activityPanel").hidden=true;
+ $("activityList").textContent="";$("activityMessage").textContent="";
+ $("activitySearch").value="";$("activityBranch").value="الكل";$("activityFilter").value="all";
+ $("activityMore").hidden=true;$("activityMore").disabled=false;$("activityRefresh").disabled=false;
+}
+function activityLabel(a){
+ if(a.action==="add")return a.afterState==="archived"?"إضافة سجل للأرشيف":"إضافة مادة / كمية";
+ if(a.action==="archive")return "إخراج مادة";
+ if(a.action==="restore")return "استعادة مادة";
+ return a.beforeQty!==a.afterQty||a.beforeBoxes!==a.afterBoxes?"تعديل الكمية":"تعديل بيانات المادة";
+}
+function activityDate(ts){
+ const date=ts?.toDate?.()||new Date(ts||0);
+ return Number.isFinite(+date)?new Intl.DateTimeFormat("ar-IQ",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Baghdad"}).format(date):"وقت غير متاح";
+}
+function activityRender(){
+ if(!isManager()||$("activityPanel").hidden){$("activityList").textContent="";return}
+ const q=$("activitySearch").value.trim().toLowerCase(),branch=$("activityBranch").value,filter=$("activityFilter").value;
+ const rows=activityRows.filter(a=>(branch==="الكل"||a.branch===branch)&&(filter==="all"||filter===a.action||(filter==="qty"&&a.action==="edit"&&(a.beforeQty!==a.afterQty||a.beforeBoxes!==a.afterBoxes)))&&(!q||[a.name,a.actorName,a.actorUsername,a.expiry].some(v=>String(v).toLowerCase().includes(q))));
+ const balance=(qty,boxes,state)=>state==="active"?qty+" كارتون · "+boxes+" علبة":"0 كارتون · 0 علبة";
+ $("activityList").innerHTML=rows.map(a=>{
+  const manager=a.actorRole==="manager";
+  const before=balance(a.beforeQty,a.beforeBoxes,a.beforeState),after=balance(a.afterQty,a.afterBoxes,a.afterState);
+  const delta=(a.afterState==="active"?a.afterQty:0)-(a.beforeState==="active"?a.beforeQty:0);
+  const deltaBox=(a.afterState==="active"?a.afterBoxes:0)-(a.beforeState==="active"?a.beforeBoxes:0);
+  const fmt=n=>n>0?"+"+n:n<0?"−"+Math.abs(n):"0";
+  return `<article class="activity-row"><div class="activity-top"><strong>${esc(a.name)}</strong><span class="activity-badge ${a.action==="archive"?"activity-warn":""}">${esc(activityLabel(a))}</span></div><div class="activity-meta">فرع ${esc(a.branch)} · إكسباير ${esc(a.expiry)}</div><div class="activity-meta">المنفّذ: <b>${esc(a.actorName)}</b>${a.actorUsername?" ("+esc(a.actorUsername)+")":""} · ${manager?"مدير":"موظف"}</div><div class="activity-qty"><div><small>الكمية قبل</small><b>${esc(before)}</b></div><div><small>الكمية بعد</small><b>${esc(after)}</b></div></div><div class="activity-delta">التغيّر: ${esc(fmt(delta))} كارتون · ${esc(fmt(deltaBox))} علبة</div><div class="activity-meta">${esc(activityDate(a.at))} · توقيت بغداد</div></article>`;
+ }).join("");
+ if(!rows.length)$("activityList").textContent=activityLoading?"جارٍ تحميل السجل...":"لا توجد عمليات مطابقة ضمن السجلات المحمّلة.";
+ $("activityMore").hidden=!activityMore;$("activityMore").disabled=activityLoading;
+ $("activityRefresh").disabled=activityLoading;
+ $("activityCount").textContent=rows.length+" من "+activityRows.length+" عملية محمّلة";
+}
+async function activityFetch(reset=true){
+ if(!isManager()||$("activityPanel").hidden)return;
+ if(activityLoading&&!reset)return;
+ const generation=++activityGeneration,mySession=session;
+ if(reset){activityRows=[];activityLast=null;activityMore=false}
+ activityLoading=true;activityRender();$("activityMessage").textContent="جارٍ تحميل السجل من السحابة...";
+ try{
+  const parts=[ff.orderBy("at","desc"),ff.limit(ACTIVITY_PAGE)];
+  if(activityLast&&!reset)parts.push(ff.startAfter(activityLast));
+  const snap=await ff.getDocsFromServer(ff.query(activityCollection(),...parts));
+  if(generation!==activityGeneration||mySession!==session||!isManager()||$("activityPanel").hidden)return;
+  const docs=snap.docs;
+  for(const doc of docs){const a=doc.data();activityRows.push({...a,id:doc.id})}
+  if(docs.length)activityLast=docs[docs.length-1];
+  activityMore=docs.length===ACTIVITY_PAGE;
+  $("activityMessage").textContent=activityRows.length?"سجل العمليات المحفوظة في السحابة.":"لا توجد عمليات منذ تفعيل هذه الميزة.";
+ }catch(e){
+  if(generation!==activityGeneration||mySession!==session||!isManager()||$("activityPanel").hidden)return;
+  $("activityMessage").textContent="تعذر تحميل السجل. تأكد من الاتصال ونشر قواعد الحماية الجديدة ثم اضغط تحديث.";
+ }finally{
+  if(generation===activityGeneration&&mySession===session&&isManager()&&!$("activityPanel").hidden){activityLoading=false;activityRender()}
+ }
+}
+function activityOpen(){
+ if(!isManager())return;
+ if(!$("activityPanel").hidden){activityClose();return}
+ $("activityPanel").hidden=false;$("activityPanel").scrollIntoView?.({behavior:"smooth",block:"start"});activityFetch(true);
+}
+function activityClose(){activityGeneration++;activityRows=[];activityLast=null;activityMore=false;activityLoading=false;$("activityList").textContent="";$("activityPanel").hidden=true}
+$("activityBtn").addEventListener("click",activityOpen);
+$("activityClose").addEventListener("click",activityClose);
+$("activityRefresh").addEventListener("click",()=>activityFetch(true));
+$("activityMore").addEventListener("click",()=>activityFetch(false));
+for(const id of ["activitySearch","activityBranch","activityFilter"])$(id).addEventListener("input",activityRender);
 
 (async()=>{
  try{
