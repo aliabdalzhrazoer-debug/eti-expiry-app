@@ -35,9 +35,33 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
 .install-bar[hidden]{display:none}.install-bar strong{font-size:13px}.install-bar small{display:block;color:var(--muted);font-size:11px}.install-bar button{flex:none}
 .storage-note{font-size:11px;color:var(--muted);margin:0 0 12px}
 @media(display-mode:standalone){.install-bar{display:none}}
+[hidden]{display:none!important}
+body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!important}
+.auth-card{max-width:420px;margin:clamp(32px,12vh,104px) auto 20px;padding:22px}
+.auth-brand{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.auth-brand img{width:68px;height:68px;border-radius:16px}
+.auth-brand h1{font-size:22px;margin:0}.auth-brand p{font-size:12px;margin:0;color:var(--muted)}
+.auth-card label{display:block;font-size:12px;margin:12px 0 5px;color:var(--muted)}
+.auth-card button{width:100%;margin-top:14px}.auth-msg{font-size:12px;color:#efc76f;min-height:22px;margin:9px 0}
+.cloudbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;margin-top:12px;background:#142238;border:1px solid var(--line);border-radius:14px}
+.cloudbar strong{color:var(--gold);font-size:13px}.cloudbar small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.cloudbar button{flex:none}.migration{border-color:#ba984d}button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
-<body>
+<body class="locked">
+<section class="panel auth-card" id="authPanel" aria-label="تسجيل الدخول">
+ <div class="auth-brand"><img src="./icon-192.png" alt=""><div><h1>ETi EXPIRY</h1><p>إدارة المخزون والصلاحية</p></div></div>
+ <h2 style="margin:0;color:var(--gold);font-size:19px">تسجيل الدخول</h2>
+ <form id="loginForm">
+  <label for="loginEmail">البريد الإلكتروني</label>
+  <input id="loginEmail" type="email" dir="ltr" autocomplete="username" placeholder="البريد الإلكتروني" required>
+  <label for="loginPassword">كلمة المرور</label>
+  <input id="loginPassword" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور" required>
+  <button id="loginBtn" class="green" type="submit" disabled>دخول</button>
+ </form>
+ <p class="auth-msg" id="authMsg" role="status">جارٍ تهيئة الاتصال...</p>
+ <button id="retryAuthBtn" class="secondary" type="button" hidden onclick="location.reload()">إعادة المحاولة</button>
+</section>
 <div class="wrap">
 <header class="hero">
  <div class="brand">
@@ -50,6 +74,8 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
  </div>
  <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
 </header>
+<div class="cloudbar"><div><strong>حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><button class="secondary tiny" id="logoutBtn">خروج</button></div>
+<section class="panel migration" id="migrationPanel" hidden><div class="section-head"><h2>نقل بيانات الجهاز</h2></div><p class="hint" id="migrationCount"></p><button class="green" id="migrateBtn" style="width:100%">نقل إلى السحابة</button><p class="hint" style="margin-top:8px">لن تُحذف النسخة المحلية أو تُستبدل بيانات السحابة الموجودة.</p></section>
 <div class="install-bar" id="installBar" hidden>
  <div><strong>تثبيت التطبيق</strong><small>الوصول إليه مباشرة من الشاشة الرئيسية</small></div>
  <button class="gold" id="installBtn" type="button">تثبيت</button>
@@ -74,13 +100,13 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
  <section class="panel">
   <div class="section-head"><h2>إضافة مادة بسرعة</h2><span class="pill">إدخال مباشر</span></div>
   <div class="form-grid">
-   <input id="name" class="full" placeholder="اسم المادة" autocomplete="off">
+   <input id="name" maxlength="250" class="full" placeholder="اسم المادة" autocomplete="off">
    <input id="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="الكمية بالكارتون">
    <input id="expiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
    <select id="branch" class="full"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
    <div class="full"><button class="add-toggle" type="button" onclick="toggleExtra()">＋ تفاصيل إضافية (اختياري)</button></div>
    <div class="extra form-grid full" id="extraFields">
-    <input id="barcode" placeholder="الباركود (اختياري)">
+    <input id="barcode" maxlength="120" placeholder="الباركود (اختياري)">
     <input id="boxes" type="number" min="0" step="1" inputmode="numeric" placeholder="العلب (اختياري)">
    </div>
    <button class="green full" onclick="addItem()">＋ إضافة المادة</button>
@@ -96,10 +122,10 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
  </section>
  <section class="panel">
   <div class="section-head"><h2>النسخ الاحتياطي</h2></div>
-  <p class="storage-note">البيانات محفوظة على هذا الجهاز والمتصفح فقط. احفظ نسخة دورياً وقبل تغيير المتصفح أو الهاتف.</p>
+  <p class="storage-note">احفظ نسخة دورياً. الاستعادة تضيف السجلات غير الموجودة ولا تستبدل السجلات السحابية الحالية.</p>
   <div class="actions">
    <button class="secondary" type="button" id="backupBtn">حفظ نسخة</button>
-   <button class="secondary" type="button" id="restoreBtn">استعادة نسخة</button>
+   <button class="secondary" type="button" id="restoreBtn">استيراد نسخة</button>
   </div>
   <input id="backupFile" type="file" accept=".json,application/json" hidden>
  </section>
@@ -145,13 +171,13 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
 
 <div class="modal-bg" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
  <div class="modal"><h3 id="editTitle">تعديل المادة</h3>
-  <input id="editName" placeholder="اسم المادة">
+  <input id="editName" maxlength="250" placeholder="اسم المادة">
   <div class="form-grid">
    <input id="editQty" type="number" min="0" step="1" placeholder="الكمية بالكارتون">
    <input id="editBoxes" type="number" min="0" step="1" placeholder="العلب">
    <input id="editExpiry" type="date" aria-label="تاريخ الانتهاء">
    <select id="editBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-   <input id="editBarcode" class="full" placeholder="الباركود (اختياري)">
+   <input id="editBarcode" maxlength="120" class="full" placeholder="الباركود (اختياري)">
   </div>
   <div class="modal-actions"><button class="green" onclick="saveEdit()">حفظ</button><button class="secondary" onclick="closeEdit()">إلغاء</button></div>
  </div>
@@ -159,27 +185,8 @@ button{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:
 
 <script>
 const DATA_KEY="eti_inventory",ARCHIVE_KEY="eti_expiry_archive";
-let data=[],archive=[],editingId=null;
-try{data=JSON.parse(localStorage.getItem(DATA_KEY)||"[]");if(!Array.isArray(data))data=[]}catch{data=[]}
-try{archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");if(!Array.isArray(archive))archive=[]}catch{archive=[]}
-data=data.map((x,i)=>({...x,id:x.id??("old-"+i),boxes:Number(x.boxes||0)}));
-archive=archive.map((x,i)=>({...x,id:x.id??("arch-"+i)}));
+let data=[],archive=[],editingId=null,editingRev=null;
 const $=id=>document.getElementById(id);
-function save(){
- let previousData,previousArchive,readOK=false;
- try{
-  previousData=localStorage.getItem(DATA_KEY);previousArchive=localStorage.getItem(ARCHIVE_KEY);readOK=true;
-  localStorage.setItem(DATA_KEY,JSON.stringify(data));localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));return true;
- }catch(error){
-  if(readOK){try{
-   if(previousData===null)localStorage.removeItem(DATA_KEY);else localStorage.setItem(DATA_KEY,previousData);
-   if(previousArchive===null)localStorage.removeItem(ARCHIVE_KEY);else localStorage.setItem(ARCHIVE_KEY,previousArchive);
-  }catch(rollbackError){console.error("Storage rollback failed",rollbackError)}}
-  try{data=JSON.parse(localStorage.getItem(DATA_KEY)||"[]");archive=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");render()}catch{}
-  alert("تعذر حفظ التغييرات على هذا الجهاز. تحقق من مساحة التخزين واسمح للمتصفح بحفظ البيانات.");
-  return false;
- }
-}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function status(date){if(!date)return "غير محدد";const today=new Date();today.setHours(0,0,0,0);const end=new Date(date+"T00:00:00");const days=Math.ceil((end-today)/86400000);return days<0?"منتهية":days<=30?"قريبة الانتهاء":"سليمة"}
@@ -187,37 +194,42 @@ function statusClass(s){return s==="سليمة"?"ok":s==="قريبة الانت�
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
 function showView(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));window.scrollTo({top:0,behavior:"smooth"});if(name==="inventory")renderInventory();if(name==="archive")renderArchive()}
 function toggleExtra(){$("extraFields").classList.toggle("open")}
-function addItem(){
+async function addItem(){
+ if(!canWrite())return;
  const name=$("name").value.trim(),qtyText=$("qty").value,expiry=$("expiry").value,branch=$("branch").value;
  const qty=Number(qtyText),boxes=Number($("boxes").value||0),barcode=$("barcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("أكمل اسم المادة والكمية والتاريخ بشكل صحيح.");return}
  if(data.some(x=>barcode&&x.barcode&&x.barcode===barcode&&x.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
- data.push({id:Date.now().toString(),name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())});if(!save())return;
+ if(!await cloudCreate({name,barcode,qty,boxes,expiry,branch,createdAt:dateISO(new Date())}))return;
  ["name","qty","expiry","barcode","boxes"].forEach(id=>$(id).value="");$("extraFields").classList.remove("open");
- render();toast("تمت إضافة المادة بنجاح.");showView("inventory");
+ toast("تمت إضافة المادة وحفظها سحابياً.");showView("inventory");
 }
 function editItem(id){
- const x=data.find(v=>String(v.id)===String(id));if(!x)return;editingId=String(id);
+ const x=data.find(v=>String(v.id)===String(id));if(!x)return;editingId=String(id);editingRev=x._rev;
  $("editName").value=x.name||"";$("editQty").value=Number(x.qty||0);$("editBoxes").value=Number(x.boxes||0);$("editExpiry").value=x.expiry||"";$("editBranch").value=x.branch||"الكرخ";$("editBarcode").value=x.barcode||"";
  $("editBackdrop").classList.add("show");
 }
-function closeEdit(){editingId=null;$("editBackdrop").classList.remove("show")}
-function saveEdit(){
+function closeEdit(){editingId=null;editingRev=null;$("editBackdrop").classList.remove("show")}
+async function saveEdit(){
+ if(!canWrite())return;
  const x=data.find(v=>String(v.id)===editingId);if(!x)return;
  const name=$("editName").value.trim(),qtyText=$("editQty").value,qty=Number(qtyText),boxes=Number($("editBoxes").value||0),expiry=$("editExpiry").value,branch=$("editBranch").value,barcode=$("editBarcode").value.trim();
  if(!name||qtyText===""||!expiry||!Number.isInteger(qty)||qty<0||!Number.isInteger(boxes)||boxes<0){toast("تحقق من الاسم والكمية والتاريخ.");return}
- Object.assign(x,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())});if(!save())return;closeEdit();render();toast("تم حفظ التعديلات.");
+ if(data.some(v=>v.id!==x.id&&barcode&&v.barcode===barcode&&v.branch===branch)){toast("هذا الباركود مسجل مسبقاً في الفرع.");return}
+ if(!await cloudChange(x.id,editingRev,{name,qty,boxes,expiry,branch,barcode,updatedAt:dateISO(new Date())}))return;closeEdit();toast("تم حفظ التعديلات سحابياً.");
 }
-function archiveItem(id){
+async function archiveItem(id){
+ if(!canWrite())return;
  const x=data.find(v=>String(v.id)===String(id));if(!x)return;
  const reason=prompt("سبب إخراج المادة من المخزون (مثلاً: بيع أو تلف أو نفاد):","صرف من المخزون");if(reason===null)return;
  if(!confirm("تأكيد إخراج «"+x.name+"» من المخزون ونقلها إلى الأرشيف؟"))return;
- archive.push({...x,archivedAt:dateISO(new Date()),archiveReason:reason.trim()||"صرف من المخزون"});data=data.filter(v=>String(v.id)!==String(id));if(!save())return;render();toast("تم نقل المادة إلى الأرشيف.");
+ if(await cloudChange(x.id,x._rev,{state:"archived",archivedAt:dateISO(new Date()),archiveReason:reason.trim()||"صرف من المخزون"}))toast("تم نقل المادة إلى الأرشيف.");
 }
-function restoreItem(id){
+async function restoreItem(id){
+ if(!canWrite())return;
  const x=archive.find(v=>String(v.id)===String(id));if(!x)return;
  if(!confirm("استعادة «"+x.name+"» إلى المخزون الحالي؟"))return;
- const restored={...x};delete restored.archivedAt;delete restored.archiveReason;restored.id=Date.now().toString();data.push(restored);archive=archive.filter(v=>String(v.id)!==String(id));if(!save())return;render();toast("تمت استعادة المادة.");
+ if(await cloudChange(x.id,x._rev,{state:"active",archivedAt:"",archiveReason:"",updatedAt:dateISO(new Date())}))toast("تمت استعادة المادة.");
 }
 function renderStats(){
  $("total").textContent=data.length;$("quantity").textContent=data.reduce((s,x)=>s+Number(x.qty||0),0);
@@ -264,7 +276,9 @@ $("installBtn").addEventListener("click",async()=>{
 updateInstallBar();
 
 function exportBackup(){
- const backup={app:"ETi-Expiry",version:1,exportedAt:new Date().toISOString(),data,archive};
+ if(!currentUser){toast("سجّل الدخول أولاً.");return;}
+ if(!serverReady&&!hasCache){toast("انتظر تحميل البيانات أولاً.");return;}
+ const backup={app:"ETi-Expiry",version:1,exportedAt:new Date().toISOString(),data:data.map(({_rev,...x})=>x),archive:archive.map(({_rev,...x})=>x)};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="ETi-Expiry-Backup-"+dateISO(new Date())+".json";
@@ -282,7 +296,7 @@ function validateBackupRecords(records){
      !Number.isSafeInteger(Number(x.qty))||Number(x.qty)<0||
      !Number.isSafeInteger(Number(x.boxes||0))||Number(x.boxes||0)<0)throw new Error("invalid record");
   let id=String(x.id??"");
-  if(!/^[a-zA-Z0-9_-]+$/.test(id)||ids.has(id)){id="restored-"+Date.now()+"-"+i;while(ids.has(id))id+="x";}
+  if(!/^[a-zA-Z0-9_-]{1,160}$/.test(id)||ids.has(id)){id="legacy-"+i+"-"+stableHash(JSON.stringify(x));while(ids.has(id))id+="x";}
   ids.add(id);
   const result={id,name:x.name,branch:x.branch,expiry:x.expiry,qty:Number(x.qty),boxes:Number(x.boxes||0),barcode:typeof x.barcode==="string"?x.barcode:""};
   for(const key of ["createdAt","updatedAt","archivedAt","archiveReason"]){if(typeof x[key]==="string")result[key]=x[key]}
@@ -290,7 +304,7 @@ function validateBackupRecords(records){
  });
 }
 $("backupBtn").addEventListener("click",exportBackup);
-$("restoreBtn").addEventListener("click",()=>$("backupFile").click());
+$("restoreBtn").addEventListener("click",()=>{if(canWrite())$("backupFile").click()});
 $("backupFile").addEventListener("change",async event=>{
  const file=event.target.files[0];event.target.value="";if(!file)return;
  let incoming,archived;
@@ -300,13 +314,217 @@ $("backupFile").addEventListener("change",async event=>{
   if(b.app!=="ETi-Expiry"||b.version!==1)throw new Error("invalid backup");
   incoming=validateBackupRecords(b.data);archived=validateBackupRecords(b.archive);
  }catch{alert("تعذر استعادة الملف. اختر نسخة احتياطية صالحة من هذا التطبيق (JSON). لم تتغير البيانات.");return;}
- if(!confirm("ستستبدل النسخة الاحتياطية المخزون والأرشيف الحاليين بـ "+incoming.length+" مادة و"+archived.length+" سجل أرشيف. تأكد من حفظ نسخة البيانات الحالية أولاً. هل تريد الاستمرار؟"))return;
- data=incoming;archive=archived;if(!save())return;
- render();toast("تمت استعادة النسخة الاحتياطية بنجاح.");
+ if(!confirm("إضافة "+incoming.length+" مادة و"+archived.length+" سجل أرشيف من النسخة الاحتياطية؟ لن تُستبدل السجلات الموجودة."))return;
+ await importRecords(incoming,archived,false);
 });
 if("serviceWorker" in navigator&&window.isSecureContext){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Offline setup unavailable",error)));
 }
+
+
+// Firebase configuration for the registered web app (public client config).
+const firebaseConfig={
+ apiKey:"AIzaSyBo0tzlmXcmHHDhXqT7ZrcAN3vggyTbVAE",
+ authDomain:"eti-expiry.firebaseapp.com",
+ projectId:"eti-expiry",
+ storageBucket:"eti-expiry.firebasestorage.app",
+ messagingSenderId:"28674480832",
+ appId:"1:28674480832:web:88c8dd69d2da7c30e8ab25"
+};
+const OWNER_UID="YahbxknqbJWpg55neOuHmxKzBa53";
+const SDK="https://www.gstatic.com/firebasejs/13.5.1/";
+const CACHE_KEY="eti_cloud_cache_v1_"+OWNER_UID,MIGRATION_KEY="eti_cloud_migrated_v1_"+OWNER_UID;
+let fa,ff,auth,db,currentUser=null,unsub=null,session=0,serverReady=false,busy=false,hasCache=false,confirmedSyncAt=null;
+function getStored(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}}
+function putStored(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function clearStored(key){try{localStorage.removeItem(key)}catch{}}
+function stableHash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function statusLine(message){$("syncStatus").textContent=message}
+function syncLabel(){
+ if(busy){statusLine("جارٍ حفظ التغييرات...");return;}
+ if(!navigator.onLine||!serverReady){statusLine(hasCache?"نسخة محلية للعرض فقط • بانتظار الاتصال":"بانتظار اتصال آمن بالخادم");return;}
+ const time=confirmedSyncAt?new Intl.DateTimeFormat("ar-IQ",{hour:"2-digit",minute:"2-digit"}).format(confirmedSyncAt):"";
+ statusLine("متصل بالسحابة"+(time?" • آخر مزامنة "+time:""));
+}
+function setBusy(value){busy=value;syncLabel();$("migrateBtn").disabled=value;$("logoutBtn").disabled=value}
+function canWrite(){
+ if(!currentUser||currentUser.uid!==OWNER_UID){toast("سجّل الدخول بحساب المدير.");return false}
+ if(busy){toast("انتظر حتى يكتمل الحفظ.");return false}
+ if(!navigator.onLine||!serverReady){toast("يلزم الاتصال بالسحابة لحفظ التعديلات.");return false}
+ return true;
+}
+function recordsCollection(){return ff.collection(db,"etiExpiryWorkspaces",OWNER_UID,"records")}
+function recordRef(id){return ff.doc(recordsCollection(),id)}
+function cloudError(error){
+ console.warn("Cloud operation failed",error?.code||error?.message);
+ if(error?.message==="CONFLICT")return "تغيّرت المادة من جهاز آخر. أعد فتحها ثم حاول مجدداً.";
+ if(error?.code==="permission-denied"||error?.code==="firestore/permission-denied")return "رفض الخادم العملية. تحقق من قواعد الحماية.";
+ if(error?.message==="INVALID")return "تحقق من البيانات وحدود الحقول.";
+ return "تعذر إتمام العملية. تحقق من الاتصال ثم راجع المخزون قبل المحاولة مجدداً.";
+}
+function cleanFields(record,state){
+ const out={name:String(record.name||"").trim(),branch:String(record.branch||""),expiry:String(record.expiry||""),qty:Number(record.qty),boxes:Number(record.boxes||0),barcode:String(record.barcode||""),
+ state,createdAt:String(record.createdAt||dateISO(new Date())),updatedAt:String(record.updatedAt||""),archivedAt:String(record.archivedAt||""),archiveReason:String(record.archiveReason||"")};
+ if(!out.name||out.name.length>250||out.barcode.length>120||out.archiveReason.length>500||
+    !["الكرخ","الرصافة"].includes(out.branch)||!/^\d{4}-\d{2}-\d{2}$/.test(out.expiry)||
+    !Number.isSafeInteger(out.qty)||out.qty<0||!Number.isSafeInteger(out.boxes)||out.boxes<0||
+    out.createdAt.length>32||out.updatedAt.length>32||out.archivedAt.length>32||!["active","archived"].includes(state))throw new Error("INVALID");
+ return out;
+}
+function validCloudRecord(doc){
+ const d=doc.data();
+ if(!/^[a-zA-Z0-9_-]{1,190}$/.test(doc.id)||!Number.isSafeInteger(d.rev)||d.rev<1)throw new Error("INVALID");
+ return {...cleanFields(d,d.state),id:doc.id,_rev:d.rev};
+}
+function applyCloudRecords(recs){
+ data=recs.filter(x=>x.state==="active");archive=recs.filter(x=>x.state==="archived");
+ data.sort((a,b)=>a.name.localeCompare(b.name,"ar"));archive.sort((a,b)=>String(a.archivedAt).localeCompare(String(b.archivedAt)));
+ render();
+}
+function cacheCloudRecords(){putStored(CACHE_KEY,[...data,...archive]);hasCache=true}
+async function cloudCreate(item){
+ if(!canWrite())return false;
+ const mySession=session;setBusy(true);
+ try{
+  const id="r-"+crypto.randomUUID(),ref=recordRef(id),payload={...cleanFields(item,"active"),rev:1};
+  await ff.runTransaction(db,async tx=>{const existing=await tx.get(ref);if(existing.exists())throw new Error("CONFLICT");tx.set(ref,payload)});
+  return session===mySession;
+ }catch(e){toast(cloudError(e));return false}
+ finally{if(session===mySession)setBusy(false)}
+}
+async function cloudChange(id,expectedRev,changes){
+ if(!canWrite())return false;
+ const mySession=session;setBusy(true);
+ try{
+  const ref=recordRef(id);
+  await ff.runTransaction(db,async tx=>{
+   const snap=await tx.get(ref);if(!snap.exists()||snap.data().rev!==expectedRev)throw new Error("CONFLICT");
+   const merged={...snap.data(),...changes};
+   tx.set(ref,{...cleanFields(merged,merged.state),rev:expectedRev+1});
+  });
+  return session===mySession;
+ }catch(e){toast(cloudError(e));return false}
+ finally{if(session===mySession)setBusy(false)}
+}
+function getLocalRecords(){
+ const a=getStored(DATA_KEY,[]),b=getStored(ARCHIVE_KEY,[]);
+ return {data:Array.isArray(a)?a:[],archive:Array.isArray(b)?b:[]};
+}
+function showMigration(){
+ const old=getLocalRecords(),count=old.data.length+old.archive.length;
+ $("migrationPanel").hidden=!currentUser||!count||getStored(MIGRATION_KEY,false)===true;
+ $("migrationCount").textContent="وُجدت "+old.data.length+" مادة و"+old.archive.length+" سجل أرشيف من النسخة السابقة على هذا الجهاز.";
+}
+function importKey(x,state){
+ if(/^(r-|legacy-a-|legacy-z-)[a-zA-Z0-9_-]+$/.test(x.id))return x.id;
+ return "legacy-"+(state==="active"?"a-":"z-")+x.id;
+}
+async function importRecords(incoming,archived,isMigration){
+ if(!canWrite())return;
+ const mySession=session;let rows=[];
+ try{
+  for(const [list,state] of [[incoming,"active"],[archived,"archived"]]){
+   for(const x of list){rows.push({id:importKey(x,state),payload:{...cleanFields(x,state),rev:1}})}
+  }
+  const keys=new Set(rows.map(x=>x.id));if(keys.size!==rows.length)throw new Error("INVALID");
+ }catch(e){alert("لم تُنقل أي مادة. توجد بيانات غير صالحة في النسخة. احتفظ بالنسخة الاحتياطية.");return}
+ setBusy(true);let added=0,skipped=0;
+ try{
+  for(let i=0;i<rows.length;i+=50){
+   if(session!==mySession)throw new Error("SESSION");
+   const part=rows.slice(i,i+50);
+   const stats=await ff.runTransaction(db,async tx=>{
+    const refs=part.map(x=>recordRef(x.id));
+    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+    let add=0,skip=0;
+    for(let j=0;j<refs.length;j++){if(snaps[j].exists())skip++;else{tx.set(refs[j],part[j].payload);add++}}
+    return {add,skip};
+   });
+   added+=stats.add;skipped+=stats.skip;
+  }
+  if(session!==mySession)return;
+  if(isMigration){putStored(MIGRATION_KEY,true);showMigration()}
+  alert("تم حفظ "+added+" سجل سحابياً. تم تجاوز "+skipped+" سجل موجود مسبقاً دون استبداله.");
+ }catch(e){alert("تم نقل "+added+" سجل وتجاوز "+skipped+" سجل حتى الآن. "+cloudError(e)+" يمكنك إعادة المحاولة؛ لن تتكرر السجلات المحفوظة.")}
+ finally{if(session===mySession)setBusy(false)}
+}
+$("migrateBtn").addEventListener("click",async()=>{
+ if(!canWrite())return;
+ const old=getLocalRecords();
+ if(!confirm("نقل البيانات المحلية إلى حسابك السحابي؟ ستبقى نسخة الجهاز دون حذف."))return;
+ try{await importRecords(validateBackupRecords(old.data),validateBackupRecords(old.archive),true)}
+ catch{alert("تعذر قراءة بيانات الجهاز. احتفظ بالنسخة الاحتياطية وحاول استيرادها.")}
+});
+function lockApp(message){
+ session++;currentUser=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
+ if(unsub){unsub();unsub=null;}
+ closeEdit();data=[];archive=[];render();document.body.classList.add("locked");$("authPanel").hidden=false;
+ $("authMsg").textContent=message||"أدخل بريدك الإلكتروني وكلمة المرور.";
+ $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;
+}
+async function handleAuth(user){
+ if(!user){lockApp();return}
+ if(user.uid!==OWNER_UID){
+  lockApp("هذا الحساب غير مخوّل للوصول.");
+  try{await fa.signOut(auth)}catch{}
+  $("authMsg").textContent="هذا الحساب غير مخوّل للوصول.";
+  return;
+ }
+ session++;const mySession=session;currentUser=user;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;
+ if(unsub){unsub();unsub=null;}
+ data=[];archive=[];
+ const cached=getStored(CACHE_KEY,null);
+ if(Array.isArray(cached)){try{
+  applyCloudRecords(cached.map(x=>({...cleanFields(x,x.state),id:/^[a-z0-9_-]{1,190}$/i.test(x.id)?x.id:"invalid-"+stableHash(JSON.stringify(x)),_rev:x._rev})));hasCache=true;
+ }catch{data=[];archive=[];}}
+ render();$("accountEmail").textContent=user.email||"المدير";document.body.classList.remove("locked");$("authPanel").hidden=true;
+ $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");
+ unsub=ff.onSnapshot(recordsCollection(),{includeMetadataChanges:true},snapshot=>{
+  if(mySession!==session)return;
+  if(snapshot.metadata.fromCache){serverReady=false;syncLabel();return}
+  try{
+   const rows=snapshot.docs.map(validCloudRecord);applyCloudRecords(rows);cacheCloudRecords();serverReady=true;confirmedSyncAt=new Date();syncLabel();
+  }catch(e){serverReady=false;statusLine("تعذر قراءة سجلات غير صالحة. لا تعدّل البيانات حالياً.");}
+ },error=>{
+  if(mySession!==session)return;
+  serverReady=false;
+  if(error.code==="permission-denied"){clearStored(CACHE_KEY);data=[];archive=[];hasCache=false;render()}
+  statusLine(error.code==="permission-denied"?"لا توجد صلاحية للقراءة • راجع قواعد الحماية":"تعذر الاتصال • أغلق التطبيق وافتحه مجدداً");
+ });
+}
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!auth)return;
+ $("loginBtn").disabled=true;$("authMsg").textContent="جارٍ تسجيل الدخول...";
+ try{
+  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+  const credential=await fa.signInWithEmailAndPassword(auth,email,password);
+  if(credential.user.uid!==OWNER_UID){$("authMsg").textContent="الحساب غير مخوّل."}
+ }catch(e){
+  console.warn("Auth failed",e.code);
+  $("authMsg").textContent=e.code==="auth/network-request-failed"?"تعذر الاتصال. تحقق من الإنترنت.":e.code==="auth/too-many-requests"?"محاولات كثيرة. حاول لاحقاً.":"تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور وإعدادات الحساب.";
+ }finally{$("loginPassword").value="";$("loginBtn").disabled=false}
+});
+$("logoutBtn").addEventListener("click",async()=>{
+ if(busy||!confirm("تسجيل الخروج من حساب المدير؟"))return;
+ try{await fa.signOut(auth);clearStored(CACHE_KEY);lockApp("تم تسجيل الخروج.");}
+ catch{toast("تعذر تسجيل الخروج. حاول مرة أخرى.")}
+});
+window.addEventListener("offline",()=>{serverReady=false;syncLabel()});
+window.addEventListener("online",()=>{syncLabel()});
+(async()=>{
+ try{
+  const [appSDK,authSDK,firestoreSDK]=await Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-auth.js"),import(SDK+"firebase-firestore.js")]);
+  fa=authSDK;ff=firestoreSDK;
+  const app=appSDK.initializeApp(firebaseConfig);auth=fa.getAuth(app);db=ff.getFirestore(app);
+  // Keep the session on this phone until the manager explicitly signs out.
+  try{await fa.setPersistence(auth,fa.browserLocalPersistence)}catch{}
+  fa.onAuthStateChanged(auth,handleAuth,()=>lockApp("تعذر التحقق من الحساب. أعد فتح التطبيق."));
+ }catch(e){
+  console.warn("Firebase initialization failed",e?.message);
+  $("authMsg").textContent="تعذر تحميل خدمة تسجيل الدخول. اتصل بالإنترنت وحاول مجدداً.";
+  $("retryAuthBtn").hidden=false;
+ }
+})();
 
 </script>
 </body>
