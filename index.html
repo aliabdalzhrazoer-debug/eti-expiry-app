@@ -57,6 +57,63 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 .alarm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-grid button{min-height:48px}.alarm-state{font-size:11px;color:var(--muted);margin:4px 0 0}.alarm-scope{font-size:12px;color:var(--gold);margin:9px 0}.alarm-note{font-size:12px;color:#efc76f;margin:8px 0;min-height:18px}.alarm-test{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.alarm-test button{border:1px solid var(--line);box-shadow:none;background:#1b2d43}.alarm-test button:last-child{color:#ffb5b5;border-color:#a94750}
 /* Manager-only activity viewer */
 .activity-launch{width:100%;margin-top:10px;background:#20354f;border:1px solid var(--line);box-shadow:none;color:var(--gold)}.activity-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.activity-controls input{grid-column:1/-1}.activity-list{display:grid;gap:10px;margin:10px 0}.activity-row{border:1px solid var(--line);border-radius:13px;background:#0d1929;padding:12px;overflow-wrap:anywhere}.activity-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.activity-top strong{font-size:14px;color:var(--text)}.activity-badge{font-size:10px;font-weight:800;padding:4px 7px;color:#96eecb;background:#155044;border-radius:7px;flex-shrink:0}.activity-warn{color:#ffb4be;background:#5e2535}.activity-meta{font-size:11px;color:var(--muted);margin-top:6px}.activity-meta b{color:var(--gold)}.activity-qty{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.activity-qty>div{border-radius:9px;background:#192c43;padding:8px}.activity-qty small{display:block;color:var(--muted);font-size:10px}.activity-qty b{font-size:12px}.activity-delta{color:var(--gold);font-size:12px;font-weight:800}.activity-foot{display:flex;gap:8px;margin-top:8px}.activity-foot button{flex:1}
+/* Compact RTL dashboard. Existing feature styles and data model are preserved. */
+:root{--bg:#0b1422;--card:#101e2d;--line:#30465b;--text:#f5f8fc;--muted:#a7b9ca;--gold:#f1c66c;--shadow:0 5px 14px #0001}
+html{scroll-behavior:auto}
+body{background:#0b1422;padding:0 14px calc(76px + env(safe-area-inset-bottom));line-height:1.55}
+.wrap{max-width:880px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 11px;margin:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;overflow:visible}
+.hero:after{display:none}.brand{gap:8px;min-width:0}.brand .logo{width:65px;height:47px}.brand h1{font-size:21px;letter-spacing:.3px}.brand p{font-size:11px;line-height:1.4;color:var(--muted);margin-top:3px}
+.ui-icon{display:inline-block;width:22px;height:22px;flex:none;vertical-align:middle;pointer-events:none}
+.settings-toggle,.back-button,.detail-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;box-shadow:none;color:var(--text);padding:9px;border-radius:8px}
+.settings-toggle{width:44px;height:44px;border:1px solid #2c4055}.settings-toggle .ui-icon{width:26px;height:26px}
+.cloudbar{margin:0 0 13px;padding:11px 0;gap:10px;background:transparent;border:0;border-bottom:1px solid #293a4e;border-radius:0;align-items:center}
+.compact-account{display:flex;align-items:center;gap:7px;min-width:0;flex:1}.compact-account .ui-icon{width:19px;height:19px;color:var(--muted)}
+.cloudbar strong{font-size:13px;color:var(--text);overflow-wrap:anywhere;line-height:1.45}
+.compact-sync{font-size:11px;color:#efc76f;display:flex;align-items:center;gap:6px;flex:none;text-align:left;max-width:47%;border-right:1px solid #30465b;padding-right:10px}
+.compact-sync:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#efc76f;flex:none}
+.compact-sync.connected{color:#c6dcd6}.compact-sync.connected:before{background:#35d08b}
+.overview-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px;gap:8px}
+.overview-head h2,.page-head h2{font-size:19px;line-height:1.4;font-weight:800;color:var(--gold);margin:0}
+.overview-head h2{border-right:3px solid var(--gold);padding-right:8px}
+.overview-head small{font-size:11px;color:var(--muted)}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0}
+button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;gap:9px;text-align:right;justify-content:flex-start;border:1px solid #334b60;border-radius:13px;background:linear-gradient(145deg,#132538,#101d2a);box-shadow:none;color:var(--text)}
+.stat .ui-icon{width:30px;height:30px;color:#93c7c1}.stat.calendar .ui-icon{color:#e9c778}.stat.expired .ui-icon{color:#f48b91}
+.stat>div{min-width:0}.stat strong{font-size:27px;color:var(--text);line-height:1.2;overflow-wrap:anywhere}.stat .cap{display:block;color:#dce4ec;font-size:11px;line-height:1.45;margin-top:5px;font-weight:600}
+.add-primary{margin-top:14px;width:100%;min-height:53px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;font-size:17px;font-weight:800;background:linear-gradient(105deg,#108d77,#087061)!important;box-shadow:none}
+.add-primary .ui-icon{width:25px;height:25px}
+.alert-compact{margin:13px 0 0;padding:12px 13px;background:linear-gradient(145deg,#112133,#0e1c2a);border-radius:13px;box-shadow:none}
+.alert-head{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.alert-head h2{display:flex;align-items:center;gap:7px;margin:0;color:var(--gold);font-size:15px;font-weight:800;line-height:1.4}
+.alert-head .ui-icon{width:18px;height:18px}
+.alert-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px}
+.alert-line p{font-size:12px;margin:0;color:#e5edf6;flex:1;line-height:1.5}
+.detail-link{color:#75dcc4;font-size:11px;min-height:33px;padding:3px 0;white-space:nowrap}.detail-link .ui-icon{width:13px;height:13px}
+.quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.quick-actions .quick-button:only-child,.quick-actions:has(#activityBtn[hidden]) .quick-button:first-child{grid-column:1/-1}
+.quick-button{display:flex;gap:7px;align-items:center;justify-content:center;min-height:48px;background:#112031;border:1px solid #334b60;border-radius:12px;box-shadow:none;color:var(--text);font-size:13px}
+.quick-button .ui-icon{color:#78cdbb;width:20px;height:20px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px}
+.back-button{background:#17283b;border:1px solid var(--line);font-size:12px;padding:7px 10px;color:#dce7f3}.back-button .ui-icon{height:17px;width:17px}
+.date-label{font-size:11px;color:var(--muted);display:block}.date-label input{display:block;margin-top:4px}
+.settings-account b{display:block;font-size:14px;overflow-wrap:anywhere;margin-bottom:7px}
+.settings-actions{display:grid;gap:8px;margin-top:12px}
+.settings-actions button,.wide-action{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:44px;width:100%;font-size:13px}
+.settings-actions button .ui-icon:last-child{margin-right:auto;width:18px;height:18px}
+.settings-actions .logout-action{color:#ffb8bf}
+.bottom{background:#0b1422f5;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #34485d}
+.bottom-inner{max-width:880px;gap:0}
+.bottom button{border-radius:0;position:relative;min-height:58px;font-size:11px;font-weight:700;padding:5px 2px;color:#b7c8d7}
+.bottom button .ui-icon{display:block;width:24px;height:24px;margin:0 auto 3px}
+.bottom button.active{color:var(--gold)}
+.bottom button.active:after{content:"";position:absolute;bottom:0;left:24%;right:24%;height:2px;background:var(--gold);border-radius:3px}
+.modal{max-height:calc(100dvh - 28px);overflow:auto}
+.migration{margin-top:12px}
+@media(min-width:680px){body{padding:0 24px 90px}.hero{padding:16px 0}.brand .logo{width:83px;height:55px}.brand h1{font-size:24px}.brand p{font-size:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stat .cap{font-size:12px}.cloudbar strong{font-size:14px}.compact-sync{font-size:12px}.add-primary{min-height:56px}}
+@media(max-width:380px){body{padding-left:10px;padding-right:10px}.brand .logo{width:57px;height:42px}.brand h1{font-size:19px}.brand p{font-size:10px}.stat{gap:6px!important;padding:9px!important}.stat .ui-icon{width:26px;height:26px}.stat strong{font-size:23px}.stat .cap{font-size:10.5px}.quick-button{font-size:12px}.alert-line p{font-size:11px}}
+@media(max-height:680px) and (max-width:679px){.hero{padding-top:7px;padding-bottom:7px}.cloudbar{padding:8px 0;margin-bottom:10px}button.stat{min-height:76px}.add-primary{min-height:46px;margin-top:10px}.alert-compact{margin-top:10px;padding:10px 12px}.quick-actions{margin-top:10px}.quick-button{min-height:42px}}
+
 </style>
 </head>
 <body class="locked">
@@ -77,27 +134,109 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 </section>
 <div class="wrap">
 <header class="hero">
- <div class="brand">
-  <img class="logo" id="brandLogo" src="./icon-192.png" alt="ETi">
-  <div><h1>ETi EXPIRY</h1><p>إدارة المخزون والصلاحية</p></div>
- </div>
- <div class="hero-foot"><span>نظام واضح • متابعة أسرع • قرارات أدق</span><span class="today" id="today"></span></div>
+ <div class="brand"><img class="logo" id="brandLogo" src="./icon-192.png" alt="ETi"><div><h1>ETi EXPIRY</h1><p>إدارة المخزون والصلاحية</p></div></div>
+ <button id="settingsBtn" type="button" class="settings-toggle" onclick="showView('settings')" aria-label="الإعدادات" title="الإعدادات"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.8 2 .9 2.5-1.4 2.8 2.8-1.4 2.5.9 2 2.5.7v4l-2.5.7-.9 2 1.4 2.5-2.8 2.8-2.5-1.4-2 .9-.7 2.5h-4l-.7-2.5-2-.9-2.5 1.4-2.8-2.8 1.4-2.5-.9-2L0 16v-4l2.5-.7.9-2L2 6.8 4.8 4l2.5 1.4 2-.9z" transform="translate(2 1) scale(.83)"/><circle cx="12" cy="12.5" r="3.4"/></svg></button>
 </header>
-<div class="cloudbar"><div><strong id="accountRole">حساب المدير</strong><small id="accountEmail"></small><small id="syncStatus" role="status">جارٍ الاتصال...</small></div><div class="cloudbuttons"><button class="gold tiny" id="staffBtn" hidden>الموظفون</button><button class="secondary tiny" id="changeOwnBtn" hidden>تغيير كلمة المرور</button><button class="secondary tiny" id="logoutBtn">خروج</button></div></div>
-<button id="activityBtn" class="activity-launch" type="button" hidden>سجل نشاط الموظفين والمدير</button>
-<section class="panel" id="activityPanel" hidden>
- <div class="section-head"><h2>سجل نشاط المخزون</h2><button class="secondary tiny" id="activityClose" type="button">إغلاق</button></div>
- <p class="storage-note">خاص بالمدير • يُسجّل من نفّذ الإضافة أو التعديل أو الإخراج أو الاستعادة، مع الكمية قبل وبعد. يبدأ التسجيل من هذا التحديث.</p>
- <div class="activity-controls">
-  <input id="activitySearch" placeholder="ابحث باسم الموظف أو المادة..." autocomplete="off">
-  <select id="activityBranch" aria-label="الفرع"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-  <select id="activityFilter" aria-label="نوع العملية"><option value="all">كل العمليات</option><option value="add">إضافة</option><option value="qty">تعديل كمية</option><option value="edit">كل التعديلات</option><option value="archive">إخراج</option><option value="restore">استعادة</option></select>
- </div>
- <p class="hint" id="activityCount"></p><p class="auth-msg" id="activityMessage" role="status"></p>
- <div id="activityList" class="activity-list"></div>
- <p class="storage-note">البحث ضمن السجلات المحمّلة؛ استخدم عرض المزيد للوصول إلى عمليات أقدم.</p>
- <div class="activity-foot"><button class="secondary" id="activityRefresh" type="button">تحديث السجل</button><button class="gold" id="activityMore" type="button" hidden>عرض المزيد</button></div>
+<div class="cloudbar"><div class="compact-account"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><strong id="accountRole">حساب المدير</strong></div><div id="syncCompact" class="compact-sync" role="status">جارٍ الاتصال...</div></div>
+<main>
+<section class="view active" id="view-home">
+<div class="overview-head"><h2>نظرة عامة</h2><small id="scopeLabel">في جميع الفروع</small></div><div class="stats"><button type="button" class="stat box" onclick="openStat('total')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/></svg><div><strong id="total">0</strong><span class="cap">المواد المسجلة</span></div></button><button type="button" class="stat stack" onclick="openStat('quantity')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v8H8zM2 13h8v8H2zM14 13h8v8h-8zM12 2v3M6 13v3M18 13v3"/></svg><div><strong id="quantity">0</strong><span class="cap">إجمالي الكراتين</span></div></button><button type="button" class="stat calendar" onclick="openStat('near')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18"/><path d="M12 13v4M12 19h.01"/></svg><div><strong id="near">0</strong><span class="cap">قريبة الانتهاء</span></div></button><button type="button" class="stat expired" onclick="openStat('expired')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18M9 13l6 5M15 13l-6 5"/></svg><div><strong id="expired">0</strong><span class="cap">منتهية الصلاحية</span></div></button></div>
+<button class="green add-primary" type="button" onclick="showView('add')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> إضافة مواد</button>
+<section class="panel alert-compact">
+ <div class="alert-head"><h2><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 8-3 9h18c-1-1-3-2-3-9M10 21h4"/></svg> تنبيهات الصلاحية</h2></div>
+ <div class="alert-line"><p id="compactAlerts" role="status">بانتظار المزامنة...</p><button type="button" class="detail-link" onclick="showView('alerts')">عرض التفاصيل <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
 </section>
+<div class="quick-actions">
+ <button type="button" class="quick-button" onclick="showView('expiry')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20V8M22 20V2" stroke-width="2.4"/></svg> تقرير شهري</button>
+ <button id="activityBtn" class="quick-button" type="button" hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2M3 3v5h5"/></svg> سجل النشاط</button>
+</div>
+<section class="panel migration" id="migrationPanel" hidden><div class="section-head"><h2>نقل بيانات الجهاز</h2></div><p class="hint" id="migrationCount"></p><button class="green" id="migrateBtn" style="width:100%">نقل إلى السحابة</button><p class="hint" style="margin-top:8px">لن تُحذف النسخة المحلية أو تُستبدل بيانات السحابة الموجودة.</p></section>
+
+</section>
+<section class="view" id="view-add">
+<div class="page-head"><h2>إضافة مواد</h2><button class="back-button" type="button" onclick="showView('home')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7M16 12H3"/></svg> رجوع</button></div>
+ <section class="panel" id="singlePanel">
+  <div class="section-head"><h2>إضافة مادة واحدة</h2></div>
+  <div class="form-grid">
+   <input id="name" maxlength="250" class="full" placeholder="اسم المادة" autocomplete="off">
+   <label class="date-label">الكمية بالكرتون<input id="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+   <label class="date-label">تاريخ الانتهاء<input id="expiry" type="date" aria-label="تاريخ انتهاء الصلاحية"></label>
+   <select id="branch" class="full"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+   <div class="full"><button class="add-toggle" type="button" onclick="toggleExtra()">＋ تفاصيل إضافية (اختياري)</button></div>
+   <div class="extra form-grid full" id="extraFields">
+    <input id="barcode" maxlength="120" placeholder="الباركود (اختياري)">
+    <input id="boxes" type="number" min="0" step="1" inputmode="numeric" placeholder="العلب (اختياري)">
+   </div>
+   <button class="green full" onclick="addItem()">＋ إضافة المادة</button>
+   <button class="secondary full" id="openBulkBtn" onclick="openBulk()">＋ إدخال جماعي للمواد</button>
+  </div>
+ </section>
+
+ <section class="panel" id="bulkPanel" hidden>
+  <div class="section-head"><h2>إدخال جماعي للمواد</h2><button class="secondary tiny" id="bulkCloseBtn" onclick="closeBulk()">إضافة فردية</button></div>
+  <p class="storage-note">أضف حتى 50 مادة لنفس الفرع، ثم احفظها بضغطة واحدة. سجّل كل تاريخ انتهاء في صف مستقل.</p>
+  <label class="bulk-label" for="bulkBranch">فرع المواد</label>
+  <select id="bulkBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  <div id="bulkRows"></div>
+  <button id="bulkAddBtn" class="add-toggle" onclick="bulkAdd()">＋ إضافة مادة أخرى</button>
+  <div class="bulk-totals" id="bulkTotals"></div>
+  <div class="bulk-footer"><button class="green" id="bulkSaveBtn" onclick="saveBulk()">حفظ جميع المواد</button><button class="secondary" id="bulkClearBtn" onclick="bulkClear()">مسح القائمة</button></div>
+  <p class="bulk-message" id="bulkMessage" role="status" aria-live="polite"></p>
+  <p class="storage-note">القائمة غير المحفوظة تبقى مفتوحة أثناء التنقل، وتُمسح عند تسجيل الخروج أو إعادة تحميل التطبيق.</p>
+ </section>
+
+</section>
+<section class="view" id="view-alerts">
+<div class="page-head"><h2>تنبيهات الصلاحية</h2><button class="back-button" type="button" onclick="showView('home')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7M16 12H3"/></svg> رجوع</button></div>
+ <section class="panel">
+  <div class="section-head"><h2>تحتاج إلى متابعة</h2><button class="secondary tiny" onclick="showView('expiry')">عرض الجرد</button></div>
+  <div id="alerts"></div>
+  <p id="alarmSummary" class="alarm-scope" role="status"></p>
+ </section>
+
+<button class="secondary wide-action" type="button" onclick="showView('alarm')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.8 2 .9 2.5-1.4 2.8 2.8-1.4 2.5.9 2 2.5.7v4l-2.5.7-.9 2 1.4 2.5-2.8 2.8-2.5-1.4-2 .9-.7 2.5h-4l-.7-2.5-2-.9-2.5 1.4-2.8-2.8 1.4-2.5-.9-2L0 16v-4l2.5-.7.9-2L2 6.8 4.8 4l2.5 1.4 2-.9z" transform="translate(2 1) scale(.83)"/><circle cx="12" cy="12.5" r="3.4"/></svg> إعدادات التنبيهات</button>
+</section>
+<section class="view" id="view-alarm">
+<div class="page-head"><h2>إعدادات التنبيهات</h2><button class="back-button" type="button" onclick="showView('settings')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7M16 12H3"/></svg> رجوع</button></div>
+ <section class="panel" id="alarmPanel">
+  <div class="section-head"><h2>🔔 تنبيهات الإكسباير</h2></div>
+  <div class="alarm-grid"><button id="alarmSound" class="green" type="button">تشغيل صوت التنبيه</button><button id="alarmPhone" class="secondary" type="button">تفعيل إشعارات الهاتف</button></div>
+  <p class="alarm-state" id="alarmSoundState">الصوت متوقف.</p><p class="alarm-state" id="alarmPhoneState">إشعارات الهاتف متوقفة.</p>
+  <div class="alarm-test"><button type="button" id="alarmNearTest">♫ تجربة نغمة الاقتراب</button><button type="button" id="alarmExpiredTest">♫ تجربة نغمة الانتهاء</button></div>
+  <p id="alarmNote" class="alarm-note" role="status"></p>
+  <p class="storage-note">تنبيه يومي لكل حالة (30 يوماً، 14 يوماً، ومنتهية) بعد المزامنة. يعمل أثناء تشغيل التطبيق؛ صوت إشعار الهاتف يخضع لإعدادات الجهاز.</p>
+ </section>
+
+</section>
+<section class="view" id="view-settings">
+<div class="page-head"><h2>الإعدادات</h2><button class="back-button" type="button" onclick="showView('home')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7M16 12H3"/></svg> رجوع</button></div>
+<section class="panel settings-account">
+ <div class="section-head"><h2>الحساب والمزامنة</h2></div>
+ <b id="accountEmail"></b><p id="syncStatus" class="hint" role="status">جارٍ الاتصال...</p><p class="hint" id="today"></p>
+ <div class="settings-actions">
+  <button class="secondary" id="staffBtn" hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg> إدارة الموظفين <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+  <button class="secondary" type="button" onclick="showView('alarm')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 8-3 9h18c-1-1-3-2-3-9M10 21h4"/></svg> إعدادات التنبيهات <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+  <button class="secondary" id="changeOwnBtn" hidden>تغيير كلمة المرور</button>
+  <button class="secondary logout-action" id="logoutBtn">تسجيل الخروج</button>
+ </div>
+</section>
+ <section class="panel" id="backupPanel">
+  <div class="section-head"><h2>النسخ الاحتياطي</h2></div>
+  <p class="storage-note">احفظ نسخة دورياً. الاستعادة تضيف السجلات غير الموجودة ولا تستبدل السجلات السحابية الحالية.</p>
+  <div class="actions">
+   <button class="secondary" type="button" id="backupBtn">حفظ نسخة</button>
+   <button class="secondary" type="button" id="restoreBtn">استيراد نسخة</button>
+  </div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
+ </section>
+<div class="install-bar" id="installBar" hidden>
+ <div><strong>تثبيت التطبيق</strong><small>الوصول إليه مباشرة من الشاشة الرئيسية</small></div>
+ <button class="gold" id="installBtn" type="button">تثبيت</button>
+</div>
+
+
+</section>
+<section class="view" id="view-staff">
 <section class="panel employee-section" id="staffPanel" hidden>
  <div class="section-head"><h2>إدارة الموظفين</h2><button id="closeStaffBtn" class="secondary tiny">إغلاق</button></div>
  <h3>إضافة موظف</h3>
@@ -114,82 +253,23 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
  
  <h3>حسابات الموظفين</h3><div class="employee-list" id="staffList"><p class="hint">جارٍ تحميل الحسابات...</p></div>
 </section>
-<section class="panel migration" id="migrationPanel" hidden><div class="section-head"><h2>نقل بيانات الجهاز</h2></div><p class="hint" id="migrationCount"></p><button class="green" id="migrateBtn" style="width:100%">نقل إلى السحابة</button><p class="hint" style="margin-top:8px">لن تُحذف النسخة المحلية أو تُستبدل بيانات السحابة الموجودة.</p></section>
-<div class="install-bar" id="installBar" hidden>
- <div><strong>تثبيت التطبيق</strong><small>الوصول إليه مباشرة من الشاشة الرئيسية</small></div>
- <button class="gold" id="installBtn" type="button">تثبيت</button>
-</div>
 
-<div class="stats">
- <div class="stat"><span class="cap">المواد المسجلة</span><strong id="total">0</strong><small id="scopeLabel">في جميع الفروع</small></div>
- <div class="stat"><span class="cap">إجمالي الكراتين</span><strong id="quantity">0</strong><small>المخزون الحالي</small></div>
- <div class="stat"><span class="cap">قريبة الانتهاء</span><strong id="near">0</strong><small>خلال 30 يوماً</small></div>
- <div class="stat"><span class="cap">منتهية الصلاحية</span><strong id="expired">0</strong><small>تحتاج مراجعة</small></div>
-</div>
+</section>
+<section class="view" id="view-activity">
+<section class="panel" id="activityPanel" hidden>
+ <div class="section-head"><h2>سجل نشاط المخزون</h2><button class="secondary tiny" id="activityClose" type="button">إغلاق</button></div>
+ <p class="storage-note">خاص بالمدير • يُسجّل من نفّذ الإضافة أو التعديل أو الإخراج أو الاستعادة، مع الكمية قبل وبعد. يبدأ التسجيل من هذا التحديث.</p>
+ <div class="activity-controls">
+  <input id="activitySearch" placeholder="ابحث باسم الموظف أو المادة..." autocomplete="off">
+  <select id="activityBranch" aria-label="الفرع"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
+  <select id="activityFilter" aria-label="نوع العملية"><option value="all">كل العمليات</option><option value="add">إضافة</option><option value="qty">تعديل كمية</option><option value="edit">كل التعديلات</option><option value="archive">إخراج</option><option value="restore">استعادة</option></select>
+ </div>
+ <p class="hint" id="activityCount"></p><p class="auth-msg" id="activityMessage" role="status"></p>
+ <div id="activityList" class="activity-list"></div>
+ <p class="storage-note">البحث ضمن السجلات المحمّلة؛ استخدم عرض المزيد للوصول إلى عمليات أقدم.</p>
+ <div class="activity-foot"><button class="secondary" id="activityRefresh" type="button">تحديث السجل</button><button class="gold" id="activityMore" type="button" hidden>عرض المزيد</button></div>
+</section>
 
-<nav class="tabs" aria-label="أقسام التطبيق">
- <button class="tab active" data-view="home" onclick="showView('home')">الرئيسية</button>
- <button class="tab" data-view="inventory" onclick="showView('inventory')">المخزون</button>
- <button class="tab" data-view="expiry" onclick="showView('expiry')">الجرد</button>
- <button class="tab" data-view="archive" onclick="showView('archive')">الأرشيف</button>
-</nav>
-
-<main>
-<section class="view active" id="view-home">
- <section class="panel">
-  <div class="section-head"><h2>إضافة مادة بسرعة</h2><span class="pill">إدخال مباشر</span></div>
-  <div class="form-grid">
-   <input id="name" maxlength="250" class="full" placeholder="اسم المادة" autocomplete="off">
-   <input id="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="الكمية بالكارتون">
-   <input id="expiry" type="date" aria-label="تاريخ انتهاء الصلاحية">
-   <select id="branch" class="full"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-   <div class="full"><button class="add-toggle" type="button" onclick="toggleExtra()">＋ تفاصيل إضافية (اختياري)</button></div>
-   <div class="extra form-grid full" id="extraFields">
-    <input id="barcode" maxlength="120" placeholder="الباركود (اختياري)">
-    <input id="boxes" type="number" min="0" step="1" inputmode="numeric" placeholder="العلب (اختياري)">
-   </div>
-   <button class="green full" onclick="addItem()">＋ إضافة المادة</button>
-   <button class="secondary full" id="openBulkBtn" onclick="openBulk()">＋ إدخال جماعي للمواد</button>
-  </div>
- </section>
- <section class="panel" id="bulkPanel" hidden>
-  <div class="section-head"><h2>إدخال جماعي للمواد</h2><button class="secondary tiny" id="bulkCloseBtn" onclick="closeBulk()">إغلاق</button></div>
-  <p class="storage-note">أضف حتى 50 مادة لنفس الفرع، ثم احفظها بضغطة واحدة. سجّل كل تاريخ انتهاء في صف مستقل.</p>
-  <label class="bulk-label" for="bulkBranch">فرع المواد</label>
-  <select id="bulkBranch"><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-  <div id="bulkRows"></div>
-  <button id="bulkAddBtn" class="add-toggle" onclick="bulkAdd()">＋ إضافة مادة أخرى</button>
-  <div class="bulk-totals" id="bulkTotals"></div>
-  <div class="bulk-footer"><button class="green" id="bulkSaveBtn" onclick="saveBulk()">حفظ جميع المواد</button><button class="secondary" id="bulkClearBtn" onclick="bulkClear()">مسح القائمة</button></div>
-  <p class="bulk-message" id="bulkMessage" role="status" aria-live="polite"></p>
-  <p class="storage-note">القائمة غير المحفوظة تبقى مفتوحة أثناء التنقل، وتُمسح عند تسجيل الخروج أو إعادة تحميل التطبيق.</p>
- </section>
- <section class="panel">
-  <div class="section-head"><h2>تحتاج إلى متابعة</h2><button class="secondary tiny" onclick="showView('expiry')">عرض الجرد</button></div>
-  <div id="alerts"></div>
-  <p id="alarmSummary" class="alarm-scope" role="status"></p>
- </section>
- <section class="panel" id="alarmPanel">
-  <div class="section-head"><h2>🔔 تنبيهات الإكسباير</h2></div>
-  <div class="alarm-grid"><button id="alarmSound" class="green" type="button">تشغيل صوت التنبيه</button><button id="alarmPhone" class="secondary" type="button">تفعيل إشعارات الهاتف</button></div>
-  <p class="alarm-state" id="alarmSoundState">الصوت متوقف.</p><p class="alarm-state" id="alarmPhoneState">إشعارات الهاتف متوقفة.</p>
-  <div class="alarm-test"><button type="button" id="alarmNearTest">♫ تجربة نغمة الاقتراب</button><button type="button" id="alarmExpiredTest">♫ تجربة نغمة الانتهاء</button></div>
-  <p id="alarmNote" class="alarm-note" role="status"></p>
-  <p class="storage-note">تنبيه يومي لكل حالة (30 يوماً، 14 يوماً، ومنتهية) بعد المزامنة. يعمل أثناء تشغيل التطبيق؛ صوت إشعار الهاتف يخضع لإعدادات الجهاز.</p>
- </section>
- <section class="panel">
-  <div class="section-head"><h2>اختصارات سريعة</h2></div>
-  <div class="actions"><button class="secondary" onclick="showView('inventory')">عرض المخزون</button><button class="secondary" onclick="showView('archive')">فتح الأرشيف</button></div>
- </section>
- <section class="panel" id="backupPanel">
-  <div class="section-head"><h2>النسخ الاحتياطي</h2></div>
-  <p class="storage-note">احفظ نسخة دورياً. الاستعادة تضيف السجلات غير الموجودة ولا تستبدل السجلات السحابية الحالية.</p>
-  <div class="actions">
-   <button class="secondary" type="button" id="backupBtn">حفظ نسخة</button>
-   <button class="secondary" type="button" id="restoreBtn">استيراد نسخة</button>
-  </div>
-  <input id="backupFile" type="file" accept=".json,application/json" hidden>
- </section>
 </section>
 
 <section class="view" id="view-inventory">
@@ -238,11 +318,11 @@ body.locked .wrap,body.locked .bottom,body.locked .modal-bg{display:none!importa
 </main>
 </div>
 
-<nav class="bottom"><div class="bottom-inner">
- <button class="active" data-view="home" onclick="showView('home')"><span>⌂</span>الرئيسية</button>
- <button data-view="inventory" onclick="showView('inventory')"><span>▤</span>المخزون</button>
- <button data-view="expiry" onclick="showView('expiry')"><span>◷</span>الجرد</button>
- <button data-view="archive" onclick="showView('archive')"><span>▣</span>الأرشيف</button>
+<nav class="bottom" aria-label="أقسام التطبيق"><div class="bottom-inner">
+ <button class="active" data-view="home" onclick="showView('home')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v11H3zM9 21v-8h6v8"/></svg>الرئيسية</button>
+ <button data-view="inventory" onclick="showView('inventory')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v8H8zM2 13h8v8H2zM14 13h8v8h-8zM12 2v3M6 13v3M18 13v3"/></svg>المخزون</button>
+ <button data-view="expiry" onclick="showView('expiry')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="#0b1422"/><path d="m8 14 3 3 5-6"/></svg>الجرد</button>
+ <button data-view="archive" onclick="showView('archive')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v12h14V9M10 13h4"/></svg>الأرشيف</button>
 </div></nav>
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="passwordBackdrop" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
@@ -282,7 +362,25 @@ function dateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2
 function status(date){if(!date)return "غير محدد";const today=new Date();today.setHours(0,0,0,0);const end=new Date(date+"T00:00:00");const days=Math.ceil((end-today)/86400000);return days<0?"منتهية":days<=30?"قريبة الانتهاء":"سليمة"}
 function statusClass(s){return s==="سليمة"?"ok":s==="قريبة الانتهاء"?"soon":"expired"}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
-function showView(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));window.scrollTo({top:0,behavior:"smooth"});if(name==="inventory")renderInventory();if(name==="archive")renderArchive();if(name==="expiry"&&window.reportUiReady)renderReportPreview()}
+let activeView="home";
+function showView(name){
+ if(!["home","inventory","expiry","archive","add","alerts","settings","alarm","staff","activity"].includes(name))return;
+ if((name==="staff"||name==="activity")&&!isManager())return;
+ if(activeView==="activity"&&name!=="activity")activityClose();
+ if(activeView==="staff"&&name!=="staff")$("staffPanel").hidden=true;
+ activeView=name;
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+ document.querySelectorAll("[data-view]").forEach(b=>{const active=b.dataset.view===name||(b.dataset.view==="home"&&!["inventory","expiry","archive"].includes(name));b.classList.toggle("active",active);b.setAttribute("aria-current",active?"page":"false")});
+ window.scrollTo({top:0,behavior:"instant"});
+ if(name==="inventory")renderInventory();
+ if(name==="archive")renderArchive();
+ if(name==="expiry"&&window.reportUiReady)renderReportPreview();
+}
+function openStat(stat){
+ if(isManager())$("filter").value="الكل";
+ if(stat==="near"||stat==="expired"){$("statusFilter").value=stat==="near"?"قريبة الانتهاء":"منتهية";$("search").value="";showView("inventory");return}
+ $("statusFilter").value="الكل";$("search").value="";showView("inventory");
+}
 function toggleExtra(){$("extraFields").classList.toggle("open")}
 async function addItem(){
  if(!canWrite())return;
@@ -434,7 +532,13 @@ function getStored(key,fallback){try{return JSON.parse(localStorage.getItem(key)
 function putStored(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function clearStored(key){try{localStorage.removeItem(key)}catch{}}
 function stableHash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
-function statusLine(message){$("syncStatus").textContent=message;if(window.reportUiReady)renderReportPreview()}
+function statusLine(message){
+ $("syncStatus").textContent=message;
+ const connected=message.startsWith("متصل بالسحابة");
+ $("syncCompact").textContent=connected?"متصل بالسحابة":message.startsWith("جارٍ حفظ")?"جارٍ الحفظ...":message.startsWith("لا توجد صلاحية")?"لا توجد صلاحية":message.startsWith("تعذر")?"تعذر الاتصال":message.startsWith("نسخة محلية")?"عرض دون اتصال":"بانتظار الاتصال";
+ $("syncCompact").classList.toggle("connected",connected);
+ if(window.reportUiReady)renderReportPreview();
+}
 function syncLabel(){
  if(window.alarmUiReady)alarmCheck();
  if(busy){statusLine("جارٍ حفظ التغييرات...");return;}
@@ -567,7 +671,7 @@ function lockApp(message){
  authAttempt++;session++;currentUser=null;role=null;memberProfile=null;serverReady=false;busy=false;hasCache=false;confirmedSyncAt=null;staffBusy=false;
  detachRecordListener();detachProfileListener();detachStaffListener();
  staffRows=[];$("staffList").textContent="";$("staffPanel").hidden=true;$("staffBtn").hidden=true;
- closeEdit();data=[];archive=[];resetBranchControls();render();document.body.classList.add("locked");$("authPanel").hidden=false;
+ closeEdit();["name","qty","expiry","barcode","boxes"].forEach(id=>$(id).value="");$("extraFields").classList.remove("open");data=[];archive=[];resetBranchControls();render();document.body.classList.add("locked");$("authPanel").hidden=false;
  $("authMsg").textContent=message||"أدخل اسم المستخدم أو البريد الإلكتروني وكلمة المرور.";
  $("loginBtn").disabled=!auth;$("loginPassword").value="";$("logoutBtn").disabled=false;$("migrateBtn").disabled=false;$("cancelAuthBtn").hidden=true;
 }
@@ -801,8 +905,8 @@ function friendlyStaffError(e){
  if(e.code==="auth/too-many-requests"||e.code==="auth/quota-exceeded")return "تعذر إنشاء حساب الآن بسبب حدود الخدمة. حاول لاحقاً.";
  return cloudError(e);
 }
-$("staffBtn").addEventListener("click",()=>{if(!isManager())return;$("staffPanel").hidden=!$("staffPanel").hidden;if(!$("staffPanel").hidden)$("staffPanel").scrollIntoView({behavior:"smooth",block:"start"})});
-$("closeStaffBtn").addEventListener("click",()=>{$("staffPanel").hidden=true});
+$("staffBtn").addEventListener("click",()=>{if(!isManager())return;$("staffPanel").hidden=false;showView("staff")});
+$("closeStaffBtn").addEventListener("click",()=>{$("staffPanel").hidden=true;showView("settings")});
 $("createStaffForm").addEventListener("submit",async event=>{
  event.preventDefault();if(!staffCanWrite())return;
  let payload,password=$("staffPassword").value;
@@ -1085,16 +1189,16 @@ const BULK_LIMIT=50;
 function bulkNewRow(){return {key:++bulkSerial,id:"r-"+crypto.randomUUID(),name:"",qty:"",boxes:"",expiry:"",barcode:""}}
 function bulkReset(profile){
  bulkDraft=[];bulkSaving=false;
- $("bulkPanel").hidden=true;$("bulkBranch").value=profile?.branch||"الكرخ";$("bulkBranch").disabled=!!profile;
+ $("bulkPanel").hidden=true;$("singlePanel").hidden=false;$("bulkBranch").value=profile?.branch||"الكرخ";$("bulkBranch").disabled=!!profile;
  $("bulkMessage").textContent="";bulkRender();
 }
 function openBulk(){
  if(!isManager()&&!isEmployee())return;
  if(!$("bulkPanel").hidden)return;
  if(!bulkDraft.length){bulkDraft.push(bulkNewRow());$("bulkBranch").value=isEmployee()?memberProfile.branch:$("branch").value}
- $("bulkPanel").hidden=false;bulkRender();$("bulkPanel").scrollIntoView?.({behavior:"smooth",block:"start"});
+ $("bulkPanel").hidden=false;$("singlePanel").hidden=true;showView("add");bulkRender();
 }
-function closeBulk(){if(!bulkSaving)$("bulkPanel").hidden=true}
+function closeBulk(){if(!bulkSaving){$("bulkPanel").hidden=true;$("singlePanel").hidden=false;window.scrollTo({top:0,behavior:"instant"})}}
 function bulkHasInput(row){return ["name","qty","boxes","expiry","barcode"].some(k=>String(row[k]).trim()!=="")}
 function bulkSummary(){
  const rows=bulkDraft.filter(bulkHasInput);
@@ -1226,6 +1330,7 @@ function alarmUi(){
  $("alarmSound").setAttribute?.("aria-pressed",String(alarmPrefs.sound));
  $("alarmPhone").setAttribute?.("aria-pressed",String(alarmPrefs.phone));
  const counts=alarmCounts();
+ if(!alarmScope()||!alarmConfirmed||!serverReady){$("compactAlerts").textContent="تظهر التنبيهات بعد المزامنة";}else{ $("compactAlerts").textContent=counts[3]||counts[2]||counts[1]?[counts[3]?counts[3]+" منتهية":null,counts[2]+counts[1]?counts[2]+counts[1]+" قريبة الانتهاء":null].filter(Boolean).join(" • "):"لا توجد مواد تحتاج إلى متابعة"; }
  $("alarmSummary").textContent=alarmScope()&&alarmConfirmed&&serverReady?"منتهية: "+counts[3]+" • عاجلة: "+counts[2]+" • قريبة: "+counts[1]:"تظهر التنبيهات بعد المزامنة السحابية.";
  $("alarmSoundState").textContent=!alarmPrefs.sound?"الصوت متوقف.":alarmContext?.state==="running"?"الصوت مفعّل.":"الصوت مفعّل؛ المس زر تجربة الصوت إذا لم تسمعه.";
  $("alarmPhoneState").textContent=!alarmAvailable()?"إشعارات الهاتف غير مدعومة في هذا المتصفح.":alarmPermission()==="denied"?"إشعارات الهاتف محظورة في إعدادات المتصفح.":alarmPrefs.phone&&alarmPermission()==="granted"?"إشعارات الهاتف مفعّلة أثناء تشغيل التطبيق.":"إشعارات الهاتف متوقفة.";
@@ -1450,11 +1555,11 @@ async function activityFetch(reset=true){
 function activityOpen(){
  if(!isManager())return;
  if(!$("activityPanel").hidden){activityClose();return}
- $("activityPanel").hidden=false;$("activityPanel").scrollIntoView?.({behavior:"smooth",block:"start"});activityFetch(true);
+ $("activityPanel").hidden=false;showView("activity");activityFetch(true);
 }
 function activityClose(){activityGeneration++;activityRows=[];activityLast=null;activityMore=false;activityLoading=false;$("activityList").textContent="";$("activityPanel").hidden=true}
 $("activityBtn").addEventListener("click",activityOpen);
-$("activityClose").addEventListener("click",activityClose);
+$("activityClose").addEventListener("click",()=>{activityClose();showView("home")});
 $("activityRefresh").addEventListener("click",()=>activityFetch(true));
 $("activityMore").addEventListener("click",()=>activityFetch(false));
 for(const id of ["activitySearch","activityBranch","activityFilter"])$(id).addEventListener("input",activityRender);
