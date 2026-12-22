@@ -3,47 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#142b59">
+<meta name="theme-color" content="#0b1220">
 <title>ETi-Expiry | إدارة المخزون والصلاحية</title>
 <style>
-:root{--navy:#142b59;--blue:#244b91;--gold:#e4bd48;--red:#c5212b;--bg:#f3f5f8;--ink:#172033;--muted:#697386;--line:#dce2ea;--green:#16845b}
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+:root{
+ --bg:#080f1c;--surface:#111c2d;--surface-2:#162338;--surface-3:#1c2b42;
+ --ink:#edf3fb;--muted:#9aabc1;--line:#293a52;--navy:#e7eefb;--blue:#77a9ff;
+ --gold:#e8bd55;--red:#ef6670;--green:#48c99a;
+ --shadow:0 12px 30px rgba(0,0,0,.22)
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Tahoma,sans-serif;padding:14px;line-height:1.55}
-header{background:linear-gradient(120deg,#172f69,#087c86);color:#fff;border-radius:18px;padding:18px 16px;text-align:center;box-shadow:0 8px 24px #172f6920}
-.brand{display:flex;align-items:center;justify-content:center;gap:13px}
-.logo{width:90px;height:78px;flex:0 0 auto}
-header h1{font-size:25px;margin:2px 0;color:#fff}
-header p{margin:2px 0;color:#e5edf8;font-size:14px}
-.sub{font-size:12px;color:#d8e6f4;margin-top:8px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
-.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #1d35570a}
-.stat{padding:13px;text-align:center;color:var(--muted);font-size:13px}
-.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:4px}
-.panel{padding:15px;margin-bottom:14px}
-h2{font-size:18px;color:var(--navy);margin:0 0 12px}
-h3{font-size:16px;color:var(--navy);margin:0 0 10px}
-input,select,button{width:100%;padding:12px;margin:5px 0;border-radius:9px;border:1px solid #cbd3df;font-size:15px;background:#fff;color:var(--ink)}
-button{background:var(--red);color:#fff;border:0;font-weight:bold;cursor:pointer}
-button.secondary{background:#edf2f8;color:var(--navy);border:1px solid #d5deea}
-button.green{background:var(--green)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{
+ margin:0;min-height:100vh;padding:16px;
+ background:radial-gradient(ellipse at 12% 0%,rgba(34,93,150,.22),transparent 38%),
+            radial-gradient(ellipse at 100% 28%,rgba(0,133,132,.12),transparent 34%),var(--bg);
+ color:var(--ink);font-family:"Cairo",Tahoma,Arial,sans-serif;line-height:1.75
+}
+header{
+ position:relative;overflow:hidden;
+ background:linear-gradient(125deg,#172d59 0%,#124b62 54%,#087b78 100%);
+ color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:24px;
+ padding:22px 18px;text-align:center;box-shadow:0 18px 42px rgba(0,0,0,.28)
+}
+header:after{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.09);border-radius:50%;left:-100px;top:-130px;box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02)}
+.brand{display:flex;align-items:center;justify-content:center;gap:14px;position:relative;z-index:1}
+.logo{width:88px;height:76px;flex:0 0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,.25))}
+header h1{font-size:27px;font-weight:800;letter-spacing:.3px;margin:2px 0;color:#fff}
+header p{margin:2px 0;color:#e4f3fa;font-size:15px;font-weight:600}
+.sub{font-size:12px;color:#d0e7f2;margin-top:9px;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:17px 0}
+.stat,.panel{background:linear-gradient(160deg,rgba(23,37,58,.98),rgba(15,26,42,.98));border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.stat{padding:15px 12px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
+.stat strong{display:block;font-size:27px;color:#f2c968;margin-top:4px;font-weight:800}
+.panel{padding:17px;margin-bottom:15px}
+h2{font-size:19px;font-weight:800;color:#f0c968;margin:0 0 13px}
+h3{font-size:16px;color:#e8effa;margin:0 0 10px}
+input,select,button{
+ width:100%;padding:13px 14px;margin:5px 0;border-radius:12px;
+ border:1px solid #344760;font-family:inherit;font-size:14px;font-weight:500;
+ background:#0c1727;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s,transform .2s
+}
+input::placeholder{color:#8293aa}
+input:focus,select:focus{border-color:#d9ad48;box-shadow:0 0 0 3px rgba(217,173,72,.13)}
+input[type=date]{color-scheme:dark}
+button{background:linear-gradient(135deg,#c72d3a,#9f1f32);color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 5px 14px rgba(159,31,50,.2)}
+button:active{transform:scale(.985)}
+button.secondary{background:#20324b;color:#e7eefb;border:1px solid #354b68;box-shadow:none}
+button.green{background:linear-gradient(135deg,#168b70,#08735f);box-shadow:0 5px 14px rgba(8,115,95,.2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .form-grid .full{grid-column:1/-1}
-.months{display:grid;grid-template-columns:1fr;gap:10px}
-.month-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcfe}
+.months{display:grid;grid-template-columns:1fr;gap:11px}
+.month-card{border:1px solid #30435d;border-radius:15px;padding:14px;background:linear-gradient(145deg,#18283e,#111d30)}
 .month-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.month-head strong{color:var(--navy);font-size:16px}
-.count{font-size:12px;background:#e9eff9;color:var(--blue);padding:4px 9px;border-radius:20px;white-space:nowrap}
-.month-card p{margin:5px 0;color:var(--muted);font-size:12px}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px}
-th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:center}
-th{background:#eef2f8;color:var(--navy)}
-.safe{color:var(--green);font-weight:bold}.danger{color:var(--red);font-weight:bold}
-.row-actions button{padding:7px 9px;font-size:12px;margin:2px;width:auto}
-.note{font-size:12px;color:var(--muted);background:#f4f7fb;border-right:3px solid var(--gold);padding:9px;border-radius:7px;margin-top:10px}
-.empty{color:var(--muted);text-align:center;padding:12px;font-size:13px}
+.month-head strong{color:#f2d078;font-size:16px;font-weight:800}
+.count{font-size:12px;background:#263b59;color:#b9d2ff;padding:5px 10px;border-radius:20px;white-space:nowrap;font-weight:700}
+.month-card p{margin:6px 0;color:var(--muted);font-size:12px}
+.table-wrap{overflow-x:auto;border-radius:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px;background:#0d1828}
+th,td{padding:10px 8px;border-bottom:1px solid #26374d;text-align:center}
+th{background:#20324b;color:#f0cf7b;font-weight:800}
+td{color:#dce6f3}
+tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
+.safe{color:var(--green);font-weight:800}.danger{color:#ff7b83;font-weight:800}
+.row-actions button{padding:7px 10px;font-size:12px;margin:2px;width:auto}
+.note{font-size:12px;color:#bdcadd;background:#1a2a40;border-right:3px solid var(--gold);padding:11px 12px;border-radius:10px;margin-top:12px}
+.empty{color:#899bb2;text-align:center;padding:15px;font-size:13px}
 .archive-summary{font-size:13px;color:var(--muted);margin-bottom:8px}
-@media(min-width:650px){body{max-width:900px;margin:auto;padding:22px}.months{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+select{appearance:auto}
+@media(min-width:650px){
+ body{max-width:960px;margin:auto;padding:24px}
+ .months{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ header{padding:26px}
+}
+@media(max-width:390px){
+ body{padding:10px}
+ .panel{padding:13px}
+ header h1{font-size:23px}
+ .logo{width:75px;height:68px}
+ input,select,button{font-size:13px;padding:11px}
+}
 </style>
 </head>
 <body>
