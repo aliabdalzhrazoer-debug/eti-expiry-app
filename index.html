@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETi-Expiry</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:20px;background:#1b1b1b;border-bottom:3px solid #d4a72c;border-radius:12px}
+header h1{color:#e0b52e;margin:5px}
+header p{color:#aaa}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+.stat{background:#202020;padding:15px;border-radius:10px;text-align:center;border:1px solid #333}
+.stat strong{display:block;font-size:25px;color:#e0b52e;margin-top:8px}
+.panel{background:#1b1b1b;padding:16px;border-radius:12px;margin-bottom:16px}
+h3{color:#e0b52e}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:7px;border:1px solid #444;font-size:15px}
+input,select{background:#292929;color:white}
+button{background:#c5212b;color:white;border:0;font-weight:bold}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #444;text-align:center}
+th{color:#e0b52e}
+.table-wrap{overflow-x:auto}
+.danger{color:#ff6262}
+.safe{color:#56d68b}
+small{color:#aaa}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ETi EXPIRY</h1>
+<p>نظام إدارة المخزون والصلاحيات</p>
+</header>
+
+<div class="stats">
+<div class="stat">عدد المواد<strong id="total">0</strong></div>
+<div class="stat">إجمالي الكميات<strong id="quantity">0</strong></div>
+<div class="stat">قريبة الانتهاء<strong id="near">0</strong></div>
+<div class="stat">منتهية الصلاحية<strong id="expired">0</strong></div>
+</div>
+
+<div class="panel">
+<h3>إضافة مادة جديدة</h3>
+<input id="name" placeholder="اسم المادة">
+<input id="barcode" placeholder="الباركود">
+<input id="qty" type="number" placeholder="الكمية">
+<input id="expiry" type="date">
+<select id="branch">
+<option value="الكرخ">فرع الكرخ</option>
+<option value="الرصافة">فرع الرصافة</option>
+</select>
+<button onclick="addItem()">إضافة المادة</button>
+</div>
+
+<div class="panel">
+<h3>المخزون</h3>
+<select id="filter" onchange="render()">
+<option value="الكل">جميع الفروع</option>
+<option value="الكرخ">فرع الكرخ</option>
+<option value="الرصافة">فرع الرصافة</option>
+</select>
+<input id="search" placeholder="بحث عن مادة..." oninput="render()">
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>المادة</th>
+<th>الكمية</th>
+<th>الفرع</th>
+<th>الانتهاء</th>
+<th>الحالة</th>
+<th>حذف</th>
+</tr>
+</thead>
+<tbody id="items"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem("eti_inventory")||"[]");
+
+function save(){
+localStorage.setItem("eti_inventory",JSON.stringify(data));
+render();
+}
+
+function status(date){
+let today=new Date();
+today.setHours(0,0,0,0);
+let end=new Date(date+"T00:00:00");
+let days=Math.ceil((end-today)/86400000);
+if(days<0)return "منتهية";
+if(days<=30)return "قريبة الانتهاء";
+return "سليمة";
+}
+
+function addItem(){
+let name=document.getElementById("name").value.trim();
+let barcode=document.getElementById("barcode").value.trim();
+let qty=Number(document.getElementById("qty").value);
+let expiry=document.getElementById("expiry").value;
+let branch=document.getElementById("branch").value;
+
+if(!name||!expiry||!qty||qty<0){
+alert("يرجى إدخال اسم المادة والكمية وتاريخ الانتهاء");
+return;
+}
+
+data.push({name,barcode,qty,expiry,branch});
+save();
+
+document.getElementById("name").value="";
+document.getElementById("barcode").value="";
+document.getElementById("qty").value="";
+document.getElementById("expiry").value="";
+alert("تمت إضافة المادة بنجاح");
+}
+
+function removeItem(index){
+if(confirm("هل تريد حذف هذه المادة؟")){
+data.splice(index,1);
+save();
+}
+}
+
+function render(){
+let filter=document.getElementById("filter").value;
+let search=document.getElementById("search").value.toLowerCase();
+let list=data.filter(x=>
+(filter==="الكل"||x.branch===filter)&&
+x.name.toLowerCase().includes(search)
+);
+
+document.getElementById("total").textContent=data.length;
+document.getElementById("quantity").textContent=data.reduce((s,x)=>s+x.qty,0);
+document.getElementById("near").textContent=data.filter(x=>status(x.expiry)==="قريبة الانتهاء").length;
+document.getElementById("expired").textContent=data.filter(x=>status(x.expiry)==="منتهية").length;
+
+document.getElementById("items").innerHTML=list.map(x=>{
+let i=data.indexOf(x);
+let st=status(x.expiry);
+return `<tr>
+<td>${escapeHTML(x.name)}</td>
+<td>${x.qty}</td>
+<td>${x.branch}</td>
+<td>${x.expiry}</td>
+<td class="${st==="سليمة"?"safe":"danger"}">${st}</td>
+<td><button onclick="removeItem(${i})">حذف</button></td>
+</tr>`;
+}).join("");
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+render();
+</script>
+</body>
+</html>
