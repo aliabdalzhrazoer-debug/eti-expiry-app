@@ -203,6 +203,7 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
   <p class="hint short-msg" id="shortCombinedCount"></p>
   <button id="shortPublish" type="button" class="gold short-wide">اعتماد ونشر التقرير</button>
   <p id="shortPublishMsg" class="hint short-msg" role="status"></p>
+  <button type="button" class="short-delete" id="shortClearReview">حذف نواقص هذا المخزن الآن</button>
  </section>
  <section class="panel" id="shortPublishedPanel">
   <div class="section-head"><h2>التقرير المنشور</h2><button type="button" class="secondary tiny" id="shortRefreshReport">تحديث</button></div>
@@ -213,7 +214,7 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
    <img id="shortImage" class="short-image" alt="صورة تقرير النواقص اليومية">
    <div class="short-nav" id="shortNav" hidden><button type="button" class="secondary" id="shortPrev">السابق</button><strong id="shortPage"></strong><button type="button" class="secondary" id="shortNext">التالي</button></div>
    <div class="actions"><button type="button" class="gold" id="shortDownload">تنزيل JPG</button><button type="button" class="secondary" id="shortShare">مشاركة الصورة</button></div>
-   <button type="button" class="short-delete" id="shortDelete" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> حذف التقرير الآن</button>
+   <button type="button" class="short-delete" id="shortDelete" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> حذف التقرير والنواقص الآن</button>
   </div>
  </section>
 </section>
@@ -322,12 +323,12 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
 </section>
 <section class="view" id="view-activity">
 <section class="panel" id="activityPanel" hidden>
- <div class="section-head"><h2>سجل نشاط المخزون</h2><button class="secondary tiny" id="activityClose" type="button">إغلاق</button></div>
- <p class="storage-note">خاص بالمدير • يُسجّل من نفّذ الإضافة أو التعديل أو الإخراج أو الاستعادة، مع الكمية قبل وبعد. يبدأ التسجيل من هذا التحديث.</p>
+ <div class="section-head"><h2>سجل النشاط</h2><button class="secondary tiny" id="activityClose" type="button">إغلاق</button></div>
+ <p class="storage-note">خاص بالمدير • عمليات الجرد والمخزون والنواقص اليومية، مع اسم المنفّذ والمخزن والتوقيت. اختر نوع العملية للتصفية.</p>
  <div class="activity-controls">
   <input id="activitySearch" placeholder="ابحث باسم الموظف أو المادة..." autocomplete="off">
   <select id="activityBranch" aria-label="الفرع"><option value="الكل">جميع الفروع</option><option value="الكرخ">فرع الكرخ</option><option value="الرصافة">فرع الرصافة</option></select>
-  <select id="activityFilter" aria-label="نوع العملية"><option value="all">كل العمليات</option><option value="add">إضافة</option><option value="qty">تعديل كمية</option><option value="edit">كل التعديلات</option><option value="archive">إخراج</option><option value="restore">استعادة</option></select>
+  <select id="activityFilter" aria-label="نوع العملية"><option value="all">كل العمليات</option><option value="add">إضافة</option><option value="qty">تعديل كمية</option><option value="edit">كل التعديلات</option><option value="archive">إخراج</option><option value="restore">استعادة</option><option value="shortages">النواقص اليومية</option></select>
  </div>
  <p class="hint" id="activityCount"></p><p class="auth-msg" id="activityMessage" role="status"></p>
  <div id="activityList" class="activity-list"></div>
@@ -808,7 +809,7 @@ function startWorkspace(user,profile){
  render();$("accountRole").textContent=profile?profile.name+" • فرع "+profile.branch:"حساب المدير";
  $("accountEmail").textContent=profile?.username?profile.username:user.email||"";
  document.body.classList.remove("locked");$("authPanel").hidden=true;
- $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");
+ $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");shortSweep();
  const collection=recordsCollection();
  const records=profile?ff.query(collection,ff.where("branch","==",profile.branch)):collection;
  unsub=ff.onSnapshot(records,{includeMetadataChanges:true},snapshot=>{
@@ -1577,7 +1578,7 @@ $("alarmExpiredTest").addEventListener("click",()=>alarmTest("expired"));
 window.addEventListener("pointerdown",async()=>{if(alarmScope()&&alarmPrefs.sound&&alarmContext?.state!=="running"){if(await alarmUnlock())alarmCheck()}},{passive:true});
 window.addEventListener("focus",alarmTick);
 document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)alarmTick()});
-if(typeof setInterval==="function")setInterval(alarmTick,60000);
+if(typeof setInterval==="function"){setInterval(alarmTick,60000);setInterval(()=>{if(shortAllowed()&&navigator.onLine&&!document.hidden)shortSweep()},60000)}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="ETI_OPEN_EXPIRY"&&alarmScope())showView("expiry")});
 
 // Every inventory write is paired with an immutable audit record.
@@ -1616,6 +1617,7 @@ function activityReset(manager=false){
  $("activityMore").hidden=true;$("activityMore").disabled=false;$("activityRefresh").disabled=false;
 }
 function activityLabel(a){
+ if(a.kind==="shortages")return ({short_send:"إرسال النواقص / تعديلها",short_publish:"اعتماد ونشر التقرير",short_clear:"حذف النواقص الفوري",short_expire:"انتهاء مدة 12 ساعة"})[a.action]||"النواقص اليومية";
  if(a.action==="add")return a.afterState==="archived"?"إضافة سجل للأرشيف":"إضافة مادة / كمية";
  if(a.action==="archive")return "إخراج مادة";
  if(a.action==="restore")return "استعادة مادة";
@@ -1628,10 +1630,14 @@ function activityDate(ts){
 function activityRender(){
  if(!isManager()||$("activityPanel").hidden){$("activityList").textContent="";return}
  const q=$("activitySearch").value.trim().toLowerCase(),branch=$("activityBranch").value,filter=$("activityFilter").value;
- const rows=activityRows.filter(a=>(branch==="الكل"||a.branch===branch)&&(filter==="all"||filter===a.action||(filter==="qty"&&a.action==="edit"&&(a.beforeQty!==a.afterQty||a.beforeBoxes!==a.afterBoxes)))&&(!q||[a.name,a.actorName,a.actorUsername,a.expiry].some(v=>String(v).toLowerCase().includes(q))));
+ const rows=activityRows.filter(a=>(branch==="الكل"||a.branch===branch)&&(filter==="all"||filter==="shortages"&&a.kind==="shortages"||filter===a.action||(filter==="qty"&&a.action==="edit"&&(a.beforeQty!==a.afterQty||a.beforeBoxes!==a.afterBoxes)))&&(!q||[a.name,a.actorName,a.actorUsername,a.expiry,a.day,activityLabel(a)].some(v=>String(v).toLowerCase().includes(q))));
  const balance=(qty,boxes,state)=>state==="active"?qty+" كارتون · "+boxes+" علبة":"0 كارتون · 0 علبة";
  $("activityList").innerHTML=rows.map(a=>{
   const manager=a.actorRole==="manager";
+  if(a.kind==="shortages"){
+   const count=a.action==="short_send"||a.action==="short_publish"? ' · '+esc(a.count)+' صنف':'';
+   return `<article class="activity-row"><div class="activity-top"><strong>النواقص اليومية</strong><span class="activity-badge ${a.action==="short_clear"||a.action==="short_expire"?"activity-warn":""}">${esc(activityLabel(a))}</span></div><div class="activity-meta">مخزن ${esc(a.branch)} · ${esc(a.day)}${count}</div><div class="activity-meta">المنفّذ: <b>${esc(a.actorName)}</b>${a.actorUsername?" ("+esc(a.actorUsername)+")":""} · ${a.actorRole==="system"?"تلقائي":manager?"مدير":"موظف"}</div><div class="activity-meta">${esc(activityDate(a.effectiveAt||a.at))} · توقيت بغداد</div>${a.action==="short_expire"?"<div class='activity-meta'>وقت تسجيل انتهاء المدة: "+esc(activityDate(a.at))+"</div>":""}</article>`;
+  }
   const before=balance(a.beforeQty,a.beforeBoxes,a.beforeState),after=balance(a.afterQty,a.afterBoxes,a.afterState);
   const delta=(a.afterState==="active"?a.afterQty:0)-(a.beforeState==="active"?a.beforeQty:0);
   const deltaBox=(a.afterState==="active"?a.afterBoxes:0)-(a.beforeState==="active"?a.beforeBoxes:0);
@@ -1650,6 +1656,7 @@ async function activityFetch(reset=true){
  if(reset){activityRows=[];activityLast=null;activityMore=false}
  activityLoading=true;activityRender();$("activityMessage").textContent="جارٍ تحميل السجل من السحابة...";
  try{
+  if(reset)await shortSweep();
   const parts=[ff.orderBy("at","desc"),ff.limit(ACTIVITY_PAGE)];
   if(activityLast&&!reset)parts.push(ff.startAfter(activityLast));
   const snap=await ff.getDocsFromServer(ff.query(activityCollection(),...parts));
@@ -1681,7 +1688,8 @@ for(const id of ["activitySearch","activityBranch","activityFilter"])$(id).addEv
 /* Daily shortages: each employee writes a separate daily list; managers publish one consolidated report. */
 const SHORT_HOURS=12*60*60*1000, SHORT_MAX=1000, SHORT_PERSON_MAX=150, SHORT_NAME_MAX=120, SHORT_PAGE=15;
 const shortDateFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Baghdad",year:"numeric",month:"2-digit",day:"2-digit"});
-function shortToday(){const p=Object.fromEntries(shortDateFormatter.formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day}
+function shortDateAt(time){const p=Object.fromEntries(shortDateFormatter.formatToParts(new Date(time)).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day}
+function shortToday(){return shortDateAt(Date.now())}
 function shortSafeItems(items){return Array.isArray(items)?items.filter(x=>typeof x==="string"&&Array.from(x).length<=SHORT_NAME_MAX).slice(0,SHORT_MAX):[]}
 function shortItems(value){const list=String(value).split(/\r?\n/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean);const seen=new Set();return list.filter(x=>{const k=x.normalize("NFC").toLocaleLowerCase("ar");if(seen.has(k))return false;seen.add(k);return true})}
 function shortValidate(items,max){if(items.length>max)throw Error("الحد الأقصى "+max+" صنف. اختصر القائمة أو عدّلها.");if(items.some(x=>Array.from(x).length>SHORT_NAME_MAX))throw Error("اسم أحد الأصناف يتجاوز "+SHORT_NAME_MAX+" حرفاً. اختصر الاسم.");}
@@ -1689,11 +1697,96 @@ function shortCollection(day,branch){return ff.collection(db,"etiExpiryWorkspace
 function shortOwnRef(day,branch){return ff.doc(shortCollection(day,branch),currentUser.uid)}
 function shortReportRef(branch){return ff.doc(db,"etiExpiryWorkspaces",OWNER_UID,"shortageReports",branch)}
 function shortAllowed(){return (isManager()||isEmployee())&&!!db&&!!ff}
+/* Shortage lifecycle: a branch-wide server-timestamp cutoff makes cleared lists
+   permanently ineligible. The audit event and each change commit atomically. */
+function shortCycleRef(branch){return ff.doc(db,"etiExpiryWorkspaces",OWNER_UID,"shortageCycles",branch)}
+function shortAuditRef(){return ff.doc(activityCollection())}
+function shortMillis(t){const n=t?.toMillis?.();return Number.isFinite(n)?n:-Infinity}
+function shortExpiryStamp(t){return new ff.Timestamp(t.seconds+43200,t.nanoseconds)}
+function shortCutoff(cycle){const at=shortMillis(cycle?.publishedAt);return Math.max(shortMillis(cycle?.clearedAt),Number.isFinite(at)&&at+SHORT_HOURS<=Date.now()?at+SHORT_HOURS:-Infinity)}
+function shortIsCurrent(d,cutoff){return shortMillis(d?.at)>cutoff}
+function shortAuditPayload(action,day,branch,count=0,effectiveAt=ff.serverTimestamp()){
+ const system=action==="short_expire",manager=isManager();
+ return {kind:"shortages",action,day,branch,count,actorUid:currentUser.uid,actorRole:system?"system":manager?"manager":"employee",actorName:system?"النظام":manager?"علي الساعدي":memberProfile.name,actorUsername:system||manager?"":String(memberProfile.username||""),at:ff.serverTimestamp(),effectiveAt};
+}
+async function shortCycleRead(branch){const snap=await ff.getDocFromServer(shortCycleRef(branch));return snap.exists()?snap.data():null}
+async function shortPurgeCleared(branch,days,cutoff,mySession=session){
+ if(!isManager()||!navigator.onLine||!Number.isFinite(cutoff))return;
+ // Physical cleanup is safe against new submissions: each deletion checks its server timestamp inside a transaction.
+ for(const day of [...new Set([...days,shortDateAt(cutoff)].filter(Boolean))]){
+  if(mySession!==session||!isManager())return;
+  const key=branch+"|"+day+"|"+cutoff;if(shortPurgedDays.has(key))continue;
+  const snap=await ff.getDocsFromServer(shortCollection(day,branch));
+  const stale=snap.docs.filter(d=>shortMillis(d.data().at)<=cutoff);
+  for(let i=0;i<stale.length;i+=5){
+   if(mySession!==session||!isManager())return;
+   await Promise.all(stale.slice(i,i+5).map(d=>ff.runTransaction(db,async tx=>{
+    const current=await tx.get(d.ref);if(mySession===session&&isManager()&&current.exists()&&shortMillis(current.data().at)<=cutoff)tx.delete(d.ref);
+   })));
+  }
+  shortPurgedDays.add(key);
+ }
+}
+let shortSweepBusy=false,shortGatherCutoff=-Infinity,shortOwnCutoff=-Infinity;const shortPurgedDays=new Set();
+async function shortExpireBranch(branch){
+ if(!shortAllowed()||!navigator.onLine)return null;
+ const mySession=session,cycleRef=shortCycleRef(branch);
+ let cycle=await shortCycleRead(branch);
+ if(mySession!==session||!shortAllowed())return cycle;
+ if(!cycle?.publishedAt||shortMillis(cycle.publishedAt)+SHORT_HOURS>Date.now())return cycle;
+ const audit=shortAuditRef(),expected=cycle.publishedAt;
+ await ff.runTransaction(db,async tx=>{
+  const snap=await tx.get(cycleRef);if(mySession!==session||!shortAllowed()||!snap.exists())return;
+  const old=snap.data();
+  if(!old.publishedAt||shortMillis(old.publishedAt)!==shortMillis(expected)||shortMillis(old.publishedAt)+SHORT_HOURS>Date.now())return;
+  const cutoff=shortExpiryStamp(old.publishedAt);
+  tx.set(cycleRef,{day:old.day,clearedAt:cutoff,publishedAt:null,action:"short_expire",eventId:audit.id,at:ff.serverTimestamp()});
+  tx.delete(shortReportRef(branch));
+  tx.set(audit,shortAuditPayload("short_expire",old.day,branch,0,cutoff));
+ });
+ if(mySession!==session||!shortAllowed())return null;
+ cycle=await shortCycleRead(branch);
+ if(isManager()&&cycle?.clearedAt){shortPurgeCleared(branch,[cycle.day,shortToday()],shortMillis(cycle.clearedAt),mySession).catch(()=>{})}
+ return cycle;
+}
+async function shortCurrentCycle(branch){
+ const cycle=await shortCycleRead(branch);
+ if(cycle?.publishedAt&&shortMillis(cycle.publishedAt)+SHORT_HOURS<=Date.now()){
+  try{return await shortExpireBranch(branch)||cycle}catch(e){console.warn("Shortage expiry reconciliation pending",e?.code||e?.message);return cycle}
+ }
+ return cycle;
+}
+async function shortSweep(){
+ if(shortSweepBusy||!shortAllowed()||!navigator.onLine)return;
+ const mySession=session;shortSweepBusy=true;
+ try{
+  for(const branch of ["الكرخ","الرصافة"]){
+   if(mySession!==session||!shortAllowed())break;
+   try{const cycle=await shortCurrentCycle(branch);if(isManager()&&cycle?.clearedAt)shortPurgeCleared(branch,[cycle.day,shortToday()],shortMillis(cycle.clearedAt),mySession).catch(()=>{})}catch(e){/* Retry when another client connects. */}
+  }
+ }finally{shortSweepBusy=false}
+}
+let shortCycleUnsub=null,shortCycleGeneration=0,shortCycleSeen=-Infinity;
+function shortStopCycleWatch(){shortCycleGeneration++;if(shortCycleUnsub){shortCycleUnsub();shortCycleUnsub=null}shortCycleSeen=-Infinity}
+function shortWatchCycle(){
+ shortStopCycleWatch();if(!shortContext()||!navigator.onLine)return;
+ const branch=$("shortBranch").value,mySession=session,g=shortCycleGeneration;
+ shortCycleUnsub=ff.onSnapshot(shortCycleRef(branch),{includeMetadataChanges:true},snap=>{
+  if(g!==shortCycleGeneration||mySession!==session||!shortContext()||$("shortBranch").value!==branch||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+  const cycle=snap.exists()?snap.data():null,cutoff=shortCutoff(cycle);
+  if(cutoff>shortCycleSeen){
+   shortCycleSeen=cutoff;shortOwnEpoch++;shortGatherEpoch++;shortOwnReady=shortGatherReady=false;shortOwnDirty=shortCombinedDirty=false;
+   $("shortText").value=$("shortCombined").value="";$("shortSources").textContent="";shortCounts();
+   shortLoadOwn();if(isManager())shortGather(true);
+  }
+ },()=>{});
+}
+
 let shortEpoch=0, shortReportEpoch=0,shortOwnEpoch=0,shortGatherEpoch=0,shortState=null,shortImageUrl=null,shortBlob=null,shortPage=0,shortTimer=null,shortPoll=null,shortLiveUnsub=null,shortReportUnsub=null,shortReportWatching="",shortReportWatchEpoch=0,shortBusy=false,shortRemoving=false,shortOwnReady=false,shortGatherReady=false,shortOwnDirty=false,shortCombinedDirty=false,shortDay="";
 function shortClearImage(){if(shortImageUrl){URL.revokeObjectURL(shortImageUrl);shortImageUrl=null}shortBlob=null;$("shortImage").removeAttribute("src");$("shortReportBody").hidden=true;}
 function shortForgetReport(message=""){shortState=null;shortPage=0;shortClearImage();$("shortReportMsg").textContent=message;$("shortDelete").disabled=true;}
 function shortReset(){
- shortStopReportWatch();shortRemoving=false;
+ shortStopReportWatch();shortStopCycleWatch();shortRemoving=false;
  if(shortLiveUnsub){shortLiveUnsub();shortLiveUnsub=null}
  $("shortText").disabled=$("shortCombined").disabled=false;
  shortEpoch++;shortReportEpoch++;shortOwnEpoch++;shortGatherEpoch++;clearInterval(shortTimer);clearInterval(shortPoll);shortTimer=shortPoll=null;shortBusy=false;shortOwnReady=shortGatherReady=shortOwnDirty=shortCombinedDirty=false;shortDay="";
@@ -1701,16 +1794,16 @@ function shortReset(){
  for(const id of ["shortSendMsg","shortGatherMsg","shortPublishMsg","shortSources","shortCombinedCount","shortCount"])$(id).textContent="";
  $("shortSend").disabled=$("shortPublish").disabled=$("shortGather").disabled=false;$("shortBranch").disabled=false;$("shortManager").hidden=true;shortControls();
 }
-function shortControls(){const online=shortAllowed()&&navigator.onLine;$("shortDelete").hidden=!isManager();$("shortDelete").disabled=!online||!isManager()||!shortState||shortRemoving||shortBusy;$("shortReportBranch").disabled=shortRemoving; $("shortSend").disabled=!online||shortBusy||!shortOwnReady;$("shortPublish").disabled=!online||shortBusy||!isManager()||!shortGatherReady||!shortItems($("shortCombined").value).length;$("shortGather").disabled=!online||shortBusy; $("shortBranch").disabled=shortBusy||isEmployee(); }
+function shortControls(){const online=shortAllowed()&&navigator.onLine;$("shortClearReview").disabled=!online||!isManager()||shortBusy||shortRemoving;$("shortDelete").hidden=!isManager();$("shortDelete").disabled=!online||!isManager()||!shortState||shortRemoving||shortBusy;$("shortReportBranch").disabled=shortRemoving; $("shortSend").disabled=!online||shortBusy||!shortOwnReady;$("shortPublish").disabled=!online||shortBusy||!isManager()||!shortGatherReady||!shortItems($("shortCombined").value).length;$("shortGather").disabled=!online||shortBusy; $("shortBranch").disabled=shortBusy||isEmployee(); }
 function shortCounts(){const n=shortItems($("shortText").value).length,m=shortItems($("shortCombined").value).length;$("shortCount").textContent=n+" صنف";$("shortCombinedCount").textContent=m+" صنف • "+Math.ceil(m/SHORT_PAGE)+" صورة";shortControls()}
-function shortError(e){if(e?.code==="permission-denied"||e?.code==="firestore/permission-denied")return "رفض الخادم العملية. تأكد من نشر قواعد النواقص الجديدة.";return "تعذر الاتصال بالسحابة. تحقق من الإنترنت ثم حاول مجدداً."}
+function shortError(e){if(e?.message==="SHORT_CLEARED")return "تم مسح النواقص من جهاز آخر. اضغط جمع / تحديث قبل النشر.";if(e?.code==="permission-denied"||e?.code==="firestore/permission-denied")return "رفض الخادم العملية. تأكد من نشر قواعد النواقص الجديدة.";return "تعذر الاتصال بالسحابة. تحقق من الإنترنت ثم حاول مجدداً."}
 function shortContext(){return shortAllowed()&&activeView==="shortages"}
 async function shortOpen(){
  if(!shortAllowed())return;
  shortReset();shortDay=shortToday();$("shortDay").textContent=shortDay;$("shortActor").textContent="المستخدم: "+(isManager()?"علي الساعدي":memberProfile.name);
  $("shortManager").hidden=!isManager();$("shortBranch").value=isEmployee()?memberProfile.branch:"الكرخ";$("shortBranch").dataset.previous=$("shortBranch").value;$("shortReportBranch").value=$("shortBranch").value;shortControls();
- shortLoadOwn();if(isManager()){shortGather(true);shortListen()}shortFetchReport();
- shortTimer=setInterval(shortTick,1000);shortPoll=setInterval(()=>{if(shortContext()&&document.visibilityState!=="hidden")shortFetchReport(true)},20000);
+ shortWatchCycle();shortLoadOwn();if(isManager()){shortGather(true);shortListen()}shortFetchReport();shortSweep();
+ shortTimer=setInterval(shortTick,1000);shortPoll=setInterval(()=>{if(shortContext()&&document.visibilityState!=="hidden"){shortFetchReport(true);shortSweep()}},20000);
 }
 function shortTick(){
  if(!shortContext())return;
@@ -1718,16 +1811,20 @@ function shortTick(){
  if(shortToday()!==shortDay){$("shortSendMsg").textContent="بدأ يوم جديد. أغلق القسم وافتحه مجدداً لحفظ نواقص اليوم الجديد.";shortOwnReady=shortGatherReady=false;shortControls()}
  if(!shortState)return;
  const left=shortState.until-Date.now();
- if(left<=0){shortReportEpoch++;shortForgetReport("انتهت مدة التقرير وحُذفت صورته من العرض.");return}
+ if(left<=0){shortReportEpoch++;shortForgetReport("انتهت مدة التقرير وحُذفت صورته من العرض.");shortSweep();return}
  const secs=Math.ceil(left/1000),h=Math.floor(secs/3600),m=Math.floor(secs/60)%60,s=secs%60;
  $("shortRemaining").textContent=[h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
 }
 async function shortLoadOwn(){
  const epoch=++shortOwnEpoch, mySession=session, day=shortDay, branch=$("shortBranch").value;
- shortOwnReady=false;shortOwnDirty=false;$("shortText").disabled=true;$("shortText").value="";$("shortSendMsg").textContent="جارٍ تحميل نواقصك...";shortCounts();
- try{const snap=await ff.getDocFromServer(shortOwnRef(day,branch));if(epoch!==shortOwnEpoch||mySession!==session||!shortContext())return;
-  const items=snap.exists()?shortSafeItems(snap.data().items):[];
-  $("shortText").value=items.join("\n");shortOwnReady=true;$("shortSendMsg").textContent=items.length?"هذه نواقصك المرسلة؛ يمكنك تعديلها وإعادة إرسالها.":"اكتب الأصناف الناقصة ثم اضغط إرسال.";
+ shortOwnReady=false;shortOwnDirty=false;shortOwnCutoff=-Infinity;$("shortText").disabled=true;$("shortText").value="";$("shortSendMsg").textContent="جارٍ تحميل نواقصك...";shortCounts();
+ try{const snap=await ff.getDocFromServer(shortOwnRef(day,branch));const cycle=await shortCurrentCycle(branch);if(epoch!==shortOwnEpoch||mySession!==session||!shortContext())return;
+  const items=snap.exists()&&shortIsCurrent(snap.data(),shortCutoff(cycle))?shortSafeItems(snap.data().items):[];
+  if(snap.exists()&&cycle?.clearedAt&&shortMillis(snap.data().at)<=shortMillis(cycle.clearedAt)){
+   const staleRef=shortOwnRef(day,branch),cutoff=shortMillis(cycle.clearedAt);
+   ff.runTransaction(db,async tx=>{const current=await tx.get(staleRef);if(mySession===session&&current.exists()&&shortMillis(current.data().at)<=cutoff)tx.delete(staleRef)}).catch(()=>{});
+  }
+  $("shortText").value=items.join("\n");shortOwnReady=true;shortOwnCutoff=shortCutoff(cycle);$("shortSendMsg").textContent=items.length?"هذه نواقصك المرسلة؛ يمكنك تعديلها وإعادة إرسالها.":"اكتب الأصناف الناقصة ثم اضغط إرسال.";
  }catch(e){if(epoch===shortOwnEpoch&&mySession===session&&shortContext())$("shortSendMsg").textContent=shortError(e)}
  finally{if(epoch===shortOwnEpoch&&mySession===session&&shortContext()){$("shortText").disabled=!shortOwnReady;shortCounts()}}
 }
@@ -1735,9 +1832,15 @@ async function shortSend(){
  if(!shortContext()||shortBusy||!shortOwnReady||!navigator.onLine||shortToday()!==shortDay)return;
  const items=shortItems($("shortText").value);try{shortValidate(items,SHORT_PERSON_MAX)}catch(e){$("shortSendMsg").textContent=e.message;return}
  if(!items.length&&!confirm("إرسال قائمة فارغة لإلغاء نواقصك المسجلة لهذا اليوم؟"))return;
- const epoch=shortEpoch,mySession=session,day=shortDay,branch=$("shortBranch").value,ref=shortOwnRef(day,branch);
+ const epoch=shortEpoch,mySession=session,day=shortDay,branch=$("shortBranch").value,ref=shortOwnRef(day,branch),ownCutoffAtSend=shortOwnCutoff;
  shortBusy=true;shortControls();$("shortText").disabled=true;$("shortSendMsg").textContent="جارٍ الإرسال...";
- try{await ff.setDoc(ref,{items,actorName:isManager()?"علي الساعدي":memberProfile.name,at:ff.serverTimestamp()});if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
+ try{const cycle=await shortCurrentCycle(branch);if(shortCutoff(cycle)>ownCutoffAtSend)throw Error("SHORT_CLEARED");const audit=shortAuditRef(),actorName=isManager()?"علي الساعدي":memberProfile.name;
+  await ff.runTransaction(db,async tx=>{
+   const status=await tx.get(shortCycleRef(branch)),latest=status.exists()?status.data():null;if(mySession!==session||!shortContext())throw Error("SESSION_CHANGED");
+   if(shortCutoff(latest)>ownCutoffAtSend)throw Error("SHORT_CLEARED");
+   tx.set(ref,{items,actorName,at:ff.serverTimestamp(),eventId:audit.id});
+   tx.set(audit,shortAuditPayload("short_send",day,branch,items.length));
+  });if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
   $("shortText").value=items.join("\n");shortOwnDirty=false;$("shortSendMsg").textContent="تم إرسال نواقصك وحفظها سحابياً. يمكنك تعديلها عند الحاجة.";toast("تم إرسال النواقص.");
   if(isManager()&&!shortCombinedDirty)shortGather(true);
  }catch(e){if(epoch===shortEpoch&&mySession===session&&shortContext())$("shortSendMsg").textContent=shortError(e)}
@@ -1747,12 +1850,12 @@ async function shortGather(force=false){
  if(!isManager()||!shortContext()||!navigator.onLine)return;
  if(!force&&shortCombinedDirty&&!confirm("سيُستبدل نص القائمة الموحدة بتجميع جديد. متابعة؟"))return;
  const epoch=++shortGatherEpoch,mySession=session,day=shortDay,branch=$("shortBranch").value;
- shortGatherReady=false;$("shortGatherMsg").textContent="جارٍ جمع نواقص الموظفين...";$("shortSources").textContent="";$("shortCombined").disabled=true;shortControls();
- try{const snap=await ff.getDocsFromServer(shortCollection(day,branch));if(epoch!==shortGatherEpoch||mySession!==session||!shortContext())return;
-  const rows=snap.docs.map(d=>({...d.data(),items:shortSafeItems(d.data().items)})).filter(d=>d.items.length);
+ shortGatherReady=false;shortGatherCutoff=-Infinity;$("shortGatherMsg").textContent="جارٍ جمع نواقص الموظفين...";$("shortSources").textContent="";$("shortCombined").disabled=true;shortControls();
+ try{const snap=await ff.getDocsFromServer(shortCollection(day,branch));const cycle=await shortCurrentCycle(branch);if(epoch!==shortGatherEpoch||mySession!==session||!shortContext())return;
+  const rows=snap.docs.map(d=>({...d.data(),items:shortSafeItems(d.data().items)})).filter(d=>d.items.length&&shortIsCurrent(d,shortCutoff(cycle)));
   rows.sort((a,b)=>String(a.actorName).localeCompare(String(b.actorName),"ar"));
   $("shortSources").innerHTML=rows.map(d=>'<details class="short-source"><summary>'+esc(d.actorName)+' • '+d.items.length+' صنف</summary><p>'+esc(d.items.join("\n"))+'</p></details>').join("");
-  const items=shortItems(rows.flatMap(r=>r.items).join("\n"));$("shortCombined").value=items.join("\n");shortCombinedDirty=false;shortGatherReady=true;
+  const items=shortItems(rows.flatMap(r=>r.items).join("\n"));$("shortCombined").value=items.join("\n");shortCombinedDirty=false;shortGatherReady=true;shortGatherCutoff=shortCutoff(cycle);
   $("shortGatherMsg").textContent=rows.length?rows.length+" قوائم مرسلة • "+items.length+" صنف بعد دمج التكرار.":"لم تُرسل نواقص لهذا المخزن اليوم.";
  }catch(e){if(epoch===shortGatherEpoch&&mySession===session&&shortContext())$("shortGatherMsg").textContent=shortError(e)}
  finally{if(epoch===shortGatherEpoch&&mySession===session&&shortContext()){$("shortCombined").disabled=false;shortCounts()}}
@@ -1774,8 +1877,17 @@ async function shortPublish(){
  const items=shortItems($("shortCombined").value);
  if(!items.length)return;try{shortValidate(items,SHORT_MAX)}catch(e){$("shortPublishMsg").textContent=e.message;return}
  if(!confirm("نشر "+items.length+" صنف للجميع؟ سيُستبدل التقرير السابق لهذا المخزن وتبدأ مدة 12 ساعة جديدة."))return;
- const epoch=shortEpoch,mySession=session,day=shortDay,branch=$("shortBranch").value;shortBusy=true;shortControls();$("shortCombined").disabled=true;$("shortPublishMsg").textContent="جارٍ نشر التقرير...";
- try{await ff.setDoc(shortReportRef(branch),{day,items,publishedAt:ff.serverTimestamp()});if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
+ const epoch=shortEpoch,mySession=session,day=shortDay,branch=$("shortBranch").value,listCutoff=shortGatherCutoff;shortBusy=true;shortControls();$("shortCombined").disabled=true;$("shortPublishMsg").textContent="جارٍ نشر التقرير...";
+ try{
+  const before=await shortCurrentCycle(branch),audit=shortAuditRef(),cycleRef=shortCycleRef(branch);if(shortCutoff(before)>listCutoff)throw Error("SHORT_CLEARED");
+  await ff.runTransaction(db,async tx=>{
+   const snap=await tx.get(cycleRef),old=snap.exists()?snap.data():null;if(mySession!==session||!isManager())throw Error("SESSION_CHANGED");
+   if(shortMillis(old?.clearedAt)!==shortMillis(before?.clearedAt))throw Error("SHORT_CLEARED");
+   if(old?.publishedAt&&shortMillis(old.publishedAt)+SHORT_HOURS<=Date.now())throw Error("SHORT_CLEARED");
+   tx.set(shortReportRef(branch),{day,items,publishedAt:ff.serverTimestamp(),eventId:audit.id});
+   tx.set(cycleRef,{day,clearedAt:old?.clearedAt??null,publishedAt:ff.serverTimestamp(),action:"short_publish",eventId:audit.id,at:ff.serverTimestamp()});
+   tx.set(audit,shortAuditPayload("short_publish",day,branch,items.length));
+  });if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
   shortCombinedDirty=false;$("shortPublishMsg").textContent="تم نشر التقرير للجميع لمدة 12 ساعة."; $("shortReportBranch").value=branch;shortFetchReport();toast("تم نشر تقرير النواقص.");
  }catch(e){if(epoch===shortEpoch&&mySession===session&&shortContext())$("shortPublishMsg").textContent=shortError(e)}
  finally{if(epoch===shortEpoch&&mySession===session&&shortContext()){shortBusy=false;$("shortCombined").disabled=false;shortCounts()}}
@@ -1835,31 +1947,34 @@ function shortWatchReport(branch){
   shortStopReportWatch();shortReportEpoch++;shortForgetReport("لا يوجد تقرير ساري أو تعذر الاتصال بالخادم.");
  });
 }
-async function shortDeleteReport(){
- if(!isManager()||!shortContext()||!navigator.onLine||shortBusy||shortRemoving||!shortState)return;
- const state=shortState,ref=shortReportRef(state.branch),epoch=shortEpoch,mySession=session;
- if(!confirm("حذف تقرير مخزن "+state.branch+" المنشور الآن من جميع الحسابات؟ لن تُحذف قوائم نواقص الموظفين أو بيانات الجرد."))return;
- shortRemoving=true;shortBusy=true;shortControls();$("shortReportMsg").textContent="جارٍ حذف التقرير...";
+async function shortDeleteReport(fromReview=false){
+ if(!isManager()||!shortContext()||!navigator.onLine||shortBusy||shortRemoving)return;
+ const state=shortState,branch=fromReview?$("shortBranch").value:state?.branch;
+ if(!branch)return;
+ const day=(!fromReview&&state?.day)||shortDay,epoch=shortEpoch,mySession=session,cycleRef=shortCycleRef(branch),audit=shortAuditRef();
+ if(!confirm("حذف التقرير وجميع النواقص المرسلة لمخزن "+branch+"؟ سيبقى سجل النشاط والجرد والأكسبايرات محفوظة."))return;
+ shortRemoving=true;shortBusy=true;shortControls();$("shortReportMsg").textContent="جارٍ مسح نواقص المخزن...";
  try{
+  let previousDay=day;
   await ff.runTransaction(db,async tx=>{
-   const snap=await tx.get(ref);
-   if(!snap.exists())return;
-   if(snap.data().publishedAt?.toMillis()!==state.at)throw Error("SHORT_REPORT_CHANGED");
-   tx.delete(ref);
+   const snap=await tx.get(cycleRef),old=snap.exists()?snap.data():null;if(mySession!==session||!isManager())throw Error("SESSION_CHANGED");previousDay=old?.day||day;
+   if(!fromReview&&old?.publishedAt&&shortMillis(old.publishedAt)!==state.at)throw Error("SHORT_REPORT_CHANGED");
+   if(!fromReview&&!old&&state){const report=await tx.get(shortReportRef(branch));if(report.exists()&&shortMillis(report.data().publishedAt)!==state.at)throw Error("SHORT_REPORT_CHANGED")}
+   tx.delete(shortReportRef(branch));
+   tx.set(cycleRef,{day,clearedAt:ff.serverTimestamp(),publishedAt:null,action:"short_clear",eventId:audit.id,at:ff.serverTimestamp()});
+   tx.set(audit,shortAuditPayload("short_clear",day,branch));
   });
   if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
-  if(!shortState||shortState.at===state.at&&shortState.branch===state.branch){shortReportEpoch++;shortForgetReport("تم حذف التقرير المنشور لجميع الموظفين.")}
-  toast("تم حذف التقرير.");
-  // Confirm the current server state, including any subsequent manager publication.
-  shortFetchReport(true);
+  const cycle=await shortCycleRead(branch);
+  if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
+  if($("shortBranch").value===branch){shortOwnEpoch++;shortGatherEpoch++;shortOwnReady=shortGatherReady=false;shortOwnDirty=shortCombinedDirty=false;$("shortText").value=$("shortCombined").value="";$("shortSources").textContent="";shortCounts();shortLoadOwn();shortGather(true)}
+  if($("shortReportBranch").value===branch){shortReportEpoch++;shortForgetReport("تم حذف التقرير والنواقص المرسلة.");shortFetchReport(true)}
+  $("shortPublishMsg").textContent="تم مسح نواقص المخزن وتسجيل العملية في سجل النشاط.";
+  toast("تم حذف النواقص.");
+  shortPurgeCleared(branch,[day,previousDay,shortToday()],shortMillis(cycle?.clearedAt),mySession).catch(()=>{});
  }catch(e){
-  if(epoch===shortEpoch&&mySession===session&&shortContext()){
-   toast(e?.message==="SHORT_REPORT_CHANGED"?"تم تحديث التقرير من جهاز آخر؛ لم يُحذف الإصدار الجديد.":shortError(e));
-   shortFetchReport(true);
-  }
- }finally{
-  if(epoch===shortEpoch&&mySession===session&&shortContext()){shortRemoving=false;shortBusy=false;shortControls()}
- }
+  if(epoch===shortEpoch&&mySession===session&&shortContext()){toast(e?.message==="SHORT_REPORT_CHANGED"?"تم تحديث التقرير من جهاز آخر؛ لم يُحذف الإصدار الجديد.":shortError(e));shortFetchReport(true)}
+ }finally{if(epoch===shortEpoch&&mySession===session&&shortContext()){shortRemoving=false;shortBusy=false;shortControls()}}
 }
 async function shortFetchReport(silent=false){
  if(!shortContext())return;
@@ -1867,7 +1982,7 @@ async function shortFetchReport(silent=false){
  shortWatchReport(branch);
  if(!silent){shortForgetReport("جارٍ التحقق من التقرير...")}
  if(!navigator.onLine){shortForgetReport("يلزم الاتصال بالإنترنت لعرض التقرير.");return}
- try{const snap=await ff.getDocFromServer(shortReportRef(branch));if(epoch!==shortReportEpoch||mySession!==session||!shortContext())return false;
+ try{await shortCurrentCycle(branch);const snap=await ff.getDocFromServer(shortReportRef(branch));if(epoch!==shortReportEpoch||mySession!==session||!shortContext())return false;
   if(!snap.exists()){shortForgetReport("لا يوجد تقرير منشور لهذا المخزن حالياً.");return false}
   const d=snap.data(),at=d.publishedAt?.toMillis(),until=at+SHORT_HOURS,items=shortSafeItems(d.items);if(!Number.isFinite(at)||!items.length||Date.now()>=until){shortForgetReport("لا يوجد تقرير ساري لهذا المخزن حالياً.");return false}
   const state={branch,day:d.day,items,at,until};$("shortReportMsg").textContent=d.day+" • "+d.items.length+" صنف • متاح لجميع الموظفين";
@@ -1887,12 +2002,12 @@ async function shortExport(share=false){
 }
 $("shortText").addEventListener("input",()=>{shortOwnDirty=true;shortCounts()});$("shortCombined").addEventListener("input",()=>{shortCombinedDirty=true;shortCounts()});
 $("shortSend").addEventListener("click",shortSend);$("shortGather").addEventListener("click",()=>shortGather(false));$("shortPublish").addEventListener("click",shortPublish);
-$("shortBranch").addEventListener("change",()=>{if(shortBusy)return;const old=$("shortBranch").dataset.previous||"الكرخ";if((shortOwnDirty||shortCombinedDirty)&&!confirm("تغيير المخزن دون حفظ التعديلات؟")){$("shortBranch").value=old;return}$("shortBranch").dataset.previous=$("shortBranch").value;shortOwnDirty=shortCombinedDirty=false;$("shortCombined").value="";$("shortPublishMsg").textContent="";shortLoadOwn();if(isManager()){shortGather(true);shortListen()}});
+$("shortBranch").addEventListener("change",()=>{if(shortBusy)return;const old=$("shortBranch").dataset.previous||"الكرخ";if((shortOwnDirty||shortCombinedDirty)&&!confirm("تغيير المخزن دون حفظ التعديلات؟")){$("shortBranch").value=old;return}$("shortBranch").dataset.previous=$("shortBranch").value;shortOwnDirty=shortCombinedDirty=false;$("shortCombined").value="";$("shortPublishMsg").textContent="";shortWatchCycle();shortLoadOwn();if(isManager()){shortGather(true);shortListen()}});
 $("shortReportBranch").addEventListener("change",()=>shortFetchReport());$("shortRefreshReport").addEventListener("click",()=>shortFetchReport());
 $("shortPrev").addEventListener("click",()=>{if(shortState&&shortPage>0){shortPage--;shortRenderPage()}});
 $("shortNext").addEventListener("click",()=>{if(shortState&&shortPage+1<Math.ceil(shortState.items.length/SHORT_PAGE)){shortPage++;shortRenderPage()}});
-$("shortDelete").addEventListener("click",shortDeleteReport);$("shortDownload").addEventListener("click",()=>shortExport(false));$("shortShare").addEventListener("click",()=>shortExport(true));
-document.addEventListener("visibilitychange",()=>{if(shortContext()&&document.visibilityState==="visible"){shortTick();shortFetchReport(true)}});
+$("shortDelete").addEventListener("click",()=>shortDeleteReport(false));$("shortClearReview").addEventListener("click",()=>shortDeleteReport(true));$("shortDownload").addEventListener("click",()=>shortExport(false));$("shortShare").addEventListener("click",()=>shortExport(true));
+document.addEventListener("visibilitychange",()=>{if(shortContext()&&document.visibilityState==="visible"){shortTick();shortFetchReport(true);shortSweep()}});
 window.addEventListener("offline",()=>{if(shortContext()){shortReportEpoch++;shortForgetReport("يلزم الاتصال بالإنترنت لعرض التقرير.");shortControls()}});
 
 (async()=>{
