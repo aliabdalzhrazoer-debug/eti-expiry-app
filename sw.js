@@ -1,6 +1,6 @@
 "use strict";
 const PREFIX="eti-expiry-shell-";
-const CACHE=PREFIX+"shortages-v16-push";
+const CACHE=PREFIX+"shortages-v15";
 const BASE=self.registration.scope;
 const SDK_BASE="https://www.gstatic.com/firebasejs/13.5.1/";
 const SDK_CACHE="eti-expiry-firebase-sdk-v13.5.1";
@@ -8,7 +8,7 @@ const SDK_FILES=["firebase-app.js","firebase-auth.js","firebase-firestore.js"].m
 const INDEX=new URL("index.html",BASE).href;
 const SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","shortage-template.jpg","shortage-font.ttf","shortage-kufi.ttf"].map(x=>new URL(x,BASE).href);
 self.addEventListener("install",event=>{
- event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([INDEX].map(url=>new Request(url,{cache:"reload"})));await Promise.allSettled(SHELL.filter(url=>url!==INDEX).map(url=>cache.add(new Request(url,{cache:"reload"}))));await self.skipWaiting();const sdk=await caches.open(SDK_CACHE);await Promise.allSettled(SDK_FILES.map(async url=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);let res;try{res=await fetch(url,{mode:"cors",signal:controller.signal})}finally{clearTimeout(timer)};if(res.ok)await sdk.put(url,res)}))})());
+ event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting();const sdk=await caches.open(SDK_CACHE);await Promise.allSettled(SDK_FILES.map(async url=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);let res;try{res=await fetch(url,{mode:"cors",signal:controller.signal})}finally{clearTimeout(timer)};if(res.ok)await sdk.put(url,res)}))})());
 });
 self.addEventListener("activate",event=>{
  event.waitUntil((async()=>{for(const key of await caches.keys()){if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key)}await self.clients.claim()})());
@@ -43,30 +43,7 @@ self.addEventListener("fetch",event=>{
 
 // Notification clicks open the expiry view without bypassing authentication.
 self.addEventListener("notificationclick",event=>{
- if(!event.notification.tag.startsWith("eti-expiry-"))return;
+ if(event.notification.tag!=="eti-expiry-reminder")return;
  event.notification.close();
- event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(BASE));if(client){await client.focus();client.postMessage({type:"ETI_OPEN_EXPIRY"});return}await self.clients.openWindow(new URL("?view=expiry",BASE).href)})());
+ event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(BASE));if(client){await client.focus();client.postMessage({type:"ETI_OPEN_EXPIRY"});return}await self.clients.openWindow(BASE)})());
 });
-
-
-// FCM data-only messages: authorize display against the current local account.
-try {
- importScripts(SDK_BASE+"firebase-app-compat.js",SDK_BASE+"firebase-messaging-compat.js");
- firebase.initializeApp({
-  apiKey:"AIzaSyBo0tzlmXcmHHDhXqT7ZrcAN3vggyTbVAE",
-  authDomain:"eti-expiry.firebaseapp.com",projectId:"eti-expiry",
-  storageBucket:"eti-expiry.firebasestorage.app",messagingSenderId:"28674480832",
-  appId:"1:28674480832:web:88c8dd69d2da7c30e8ab25"
- });
- firebase.messaging().onBackgroundMessage(async ({data:d})=>{
-  if(!d)return;
-  const cache=await caches.open("eti-expiry-push-gate-v1");
-  const entry=await cache.match(new URL("__eti_push_gate__",BASE));
-  if(!entry)return;
-  const gate=await entry.json();
-  if(gate.uid!==d.uid||gate.deviceId!==d.deviceId||(gate.branch!=="all"&&d.branch!=="all"&&gate.branch!==d.branch))return;
-  await self.registration.showNotification(d.title||"ETi-Expiry",{
-   body:d.body||"",tag:d.tag||"eti-expiry-reminder",icon:new URL("icon-192.png",BASE).href,data:{view:"expiry"}
-  });
- });
-} catch(error) { console.warn("FCM initialization unavailable",error?.name); }
