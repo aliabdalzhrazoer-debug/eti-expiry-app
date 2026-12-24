@@ -269,8 +269,11 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
   <div class="alarm-grid"><button id="alarmSound" class="green" type="button">تشغيل صوت التنبيه</button><button id="alarmPhone" class="secondary" type="button">تفعيل إشعارات الهاتف</button></div>
   <p class="alarm-state" id="alarmSoundState">الصوت متوقف.</p><p class="alarm-state" id="alarmPhoneState">إشعارات الهاتف متوقفة.</p>
   <div class="alarm-test"><button type="button" id="alarmNearTest">♫ تجربة نغمة الاقتراب</button><button type="button" id="alarmExpiredTest">♫ تجربة نغمة الانتهاء</button></div>
+  <div class="alarm-grid"><button id="alarmPhoneTest" type="button" class="green">إشعار تجريبي فوري</button><button id="alarmPush" type="button" class="secondary">تفعيل الإرسال بالخلفية</button></div>
+  <p id="alarmPushState" class="alarm-state" role="status">الإرسال السحابي غير مسجل.</p>
+  <button id="alarmCloudTest" class="secondary wide-action" type="button" disabled>طلب إشعار تجريبي من السحابة</button>
   <p id="alarmNote" class="alarm-note" role="status"></p>
-  <p class="storage-note">تنبيه يومي لكل حالة (30 يوماً، 14 يوماً، ومنتهية) بعد المزامنة. يعمل أثناء تشغيل التطبيق؛ صوت إشعار الهاتف يخضع لإعدادات الجهاز.</p>
+  <p class="storage-note">الصوت المحلي أثناء التشغيل. الإرسال السحابي عند 30 و14 ويوماً صفراً من الصلاحية بعد إعداد الخدمة. تظهر إشعارات مختصرة لحماية بيانات المخزون. صوت الهاتف يخضع لإعدادات الجهاز.</p>
  </section>
 
 </section>
@@ -587,7 +590,7 @@ $("backupFile").addEventListener("change",async event=>{
  await importRecords(incoming,archived,false);
 });
 if("serviceWorker" in navigator&&window.isSecureContext){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Offline setup unavailable",error)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(error=>console.warn("Offline setup unavailable",error)));
 }
 
 
@@ -809,7 +812,7 @@ function startWorkspace(user,profile){
  render();$("accountRole").textContent=profile?profile.name+" • فرع "+profile.branch:"حساب المدير";
  $("accountEmail").textContent=profile?.username?profile.username:user.email||"";
  document.body.classList.remove("locked");$("authPanel").hidden=true;
- $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView("home");shortSweep();
+ $("logoutBtn").disabled=false;$("migrateBtn").disabled=false;showMigration();syncLabel();showView(new URLSearchParams(location.search).get("view")==="expiry"?"expiry":"home");shortSweep();
  const collection=recordsCollection();
  const records=profile?ff.query(collection,ff.where("branch","==",profile.branch)):collection;
  unsub=ff.onSnapshot(records,{includeMetadataChanges:true},snapshot=>{
@@ -865,7 +868,7 @@ $("loginForm").addEventListener("submit",async event=>{
 });
 $("logoutBtn").addEventListener("click",async()=>{
  if(busy||staffBusy||!confirm("تسجيل الخروج من الحساب؟"))return;
- try{await fa.signOut(auth);clearStored(CACHE_KEY);lockApp("تم تسجيل الخروج.");}
+ try{pushEpoch++;pushRegistered=false;try{await pushGate(null)}catch{}if(currentUser){try{await Promise.race([ff.deleteDoc(pushDoc(currentUser.uid)),new Promise(r=>setTimeout(r,2500))])}catch{}}await fa.signOut(auth);clearStored(CACHE_KEY);lockApp("تم تسجيل الخروج.");}
  catch{toast("تعذر تسجيل الخروج. حاول مرة أخرى.")}
 });
 window.addEventListener("offline",()=>{alarmConfirmed=false;serverReady=false;if(isEmployee())suspendEmployee("انقطع الاتصال. يلزم الإنترنت للتحقق من صلاحيات الموظف.");else syncLabel()});
@@ -1441,14 +1444,19 @@ function alarmUi(){
  if(!window.alarmUiReady)return;
  $("alarmSound").textContent=alarmPrefs.sound?"إيقاف صوت التنبيه":"تشغيل صوت التنبيه";
  $("alarmPhone").textContent=alarmPrefs.phone?"إيقاف إشعارات الهاتف":"تفعيل إشعارات الهاتف";
- $("alarmPhone").disabled=!alarmAvailable();
+ $("alarmPhone").disabled=pushBusy;
+ $("alarmPhoneTest").disabled=pushBusy;
+ $("alarmPush").disabled=pushBusy;
+ $("alarmCloudTest").disabled=pushBusy||!pushRegistered;
+ $("alarmPush").textContent=pushRegistered?"إيقاف الإرسال بالخلفية":"تفعيل الإرسال بالخلفية";
+ $("alarmPushState").textContent=pushStatus;
  $("alarmSound").setAttribute?.("aria-pressed",String(alarmPrefs.sound));
  $("alarmPhone").setAttribute?.("aria-pressed",String(alarmPrefs.phone));
  const counts=alarmCounts();
  if(!alarmScope()||!alarmConfirmed||!serverReady){$("compactAlerts").textContent="تظهر التنبيهات بعد المزامنة";}else{ $("compactAlerts").textContent=counts[3]||counts[2]||counts[1]?[counts[3]?counts[3]+" منتهية":null,counts[2]+counts[1]?counts[2]+counts[1]+" قريبة الانتهاء":null].filter(Boolean).join(" • "):"لا توجد مواد تحتاج إلى متابعة"; }
  $("alarmSummary").textContent=alarmScope()&&alarmConfirmed&&serverReady?"منتهية: "+counts[3]+" • عاجلة: "+counts[2]+" • قريبة: "+counts[1]:"تظهر التنبيهات بعد المزامنة السحابية.";
  $("alarmSoundState").textContent=!alarmPrefs.sound?"الصوت متوقف.":alarmContext?.state==="running"?"الصوت مفعّل.":"الصوت مفعّل؛ المس زر تجربة الصوت إذا لم تسمعه.";
- $("alarmPhoneState").textContent=!alarmAvailable()?"إشعارات الهاتف غير مدعومة في هذا المتصفح.":alarmPermission()==="denied"?"إشعارات الهاتف محظورة في إعدادات المتصفح.":alarmPrefs.phone&&alarmPermission()==="granted"?"إشعارات الهاتف مفعّلة أثناء تشغيل التطبيق.":"إشعارات الهاتف متوقفة.";
+ $("alarmPhoneState").textContent=!alarmAvailable()?"إشعارات الهاتف غير مدعومة في هذا المتصفح.":alarmPermission()==="denied"?"إشعارات الهاتف محظورة في إعدادات المتصفح.":alarmPrefs.phone&&alarmPermission()==="granted"?"إذن الهاتف مفعّل. جرّب الإشعار الفوري.":"إشعارات الهاتف متوقفة.";
 }
 function alarmStopTone(){
  for(const node of alarmNodes){try{node.stop()}catch{}try{node.disconnect()}catch{}}
@@ -1456,17 +1464,21 @@ function alarmStopTone(){
 }
 function alarmCloseContext(){alarmStopTone();if(alarmContext){try{alarmContext.close()?.catch?.(()=>{})}catch{}alarmContext=null}}
 function alarmReset(){
- alarmSession=-1;alarmConfirmed=false;alarmPrefs={sound:false,phone:false};alarmPreviewUntil=0;alarmCloseContext();alarmUi();
+ pushEpoch++;pushGate(null).catch(()=>{});
+ pushRegistered=false;pushStatus="الإرسال السحابي غير مسجل.";alarmSession=-1;alarmConfirmed=false;alarmPrefs={sound:false,phone:false};alarmPreviewUntil=0;alarmCloseContext();alarmUi();
  // The notification displays only a generic message; clear any shown by this app on logout.
  try{navigator.serviceWorker?.getRegistration?.().then(reg=>reg?.getNotifications?.({tag:"eti-expiry-reminder"})).then(list=>list?.forEach(n=>n.close())).catch(()=>{})}catch{}
 }
 function alarmLoad(){
+ pushEpoch++;pushGate(null).catch(()=>{});
  alarmSession=session;alarmConfirmed=false;alarmDay=alarmDayString();alarmPreviewUntil=0;
  const pref=alarmRead(alarmAccountKey()+":prefs",{});
  alarmPrefs={sound:pref?.sound===true,phone:pref?.phone===true};
+ pushRegistered=false;pushStatus="الإرسال السحابي غير مسجل.";
  alarmUi();
+ if(pref?.background===true&&alarmPermission()==="granted")pushEnable(false);
 }
-function alarmSavePrefs(){alarmWrite(alarmAccountKey()+":prefs",alarmPrefs);alarmUi()}
+function alarmSavePrefs(){const key=alarmAccountKey()+":prefs";alarmWrite(key,{...alarmRead(key,{}),...alarmPrefs});alarmUi()}
 async function alarmUnlock(){
  if(!alarmScope())return false;
  const mySession=session;
@@ -1515,17 +1527,112 @@ async function alarmToggleSound(){
  if(alarmPrefs.sound){alarmPrefs.sound=false;alarmSavePrefs();alarmStopTone();$("alarmNote").textContent="تم إيقاف التنبيه الصوتي.";return}
  alarmPrefs.sound=true;alarmSavePrefs();await alarmTest("near");alarmUi();
 }
-async function alarmTogglePhone(){
- if(!alarmScope()||!alarmAvailable())return;
- const mySession=session;
- if(alarmPrefs.phone){alarmPrefs.phone=false;alarmSavePrefs();$("alarmNote").textContent="تم إيقاف إشعارات الهاتف.";return}
+// Device notifications are independent of inventory and Firebase Messaging.
+let pushEpoch=0,pushBusy=false,pushRegistered=false,pushStatus="الإرسال السحابي غير مسجل.";
+const pushGateCache="eti-expiry-push-gate-v1",pushGateURL=new URL("./__eti_push_gate__",location.href).href;
+let pushGateQueue=Promise.resolve();
+function pushGate(value){
+ pushGateQueue=pushGateQueue.catch(()=>{}).then(async()=>{
+  const c=await caches.open(pushGateCache);
+  if(value)await c.put(pushGateURL,new Response(JSON.stringify(value)));
+  else await c.delete(pushGateURL);
+ });return pushGateQueue;
+}
+function pushDeviceId(){
+ let id=getStored("eti-push-device-v1",null);
+ if(typeof id!=="string"||!/^[-a-f0-9]{36}$/.test(id)){id=crypto.randomUUID();putStored("eti-push-device-v1",id)}
+ return id;
+}
+function pushDoc(uid,id=pushDeviceId()){return ff.doc(db,"etiExpiryWorkspaces",OWNER_UID,"pushDevices",uid+"_"+id)}
+async function alarmWorker(){
+ if(!alarmAvailable()||!window.isSecureContext)throw new Error("UNSUPPORTED");
+ const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+ if(reg.active)return reg;
+ return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("WORKER")),15000))]);
+}
+async function alarmGrant(){
+ if(!alarmAvailable()||!window.isSecureContext)throw new Error("UNSUPPORTED");
+ const permission=alarmPermission()==="granted"?"granted":await Notification.requestPermission();
+ if(permission!=="granted")throw new Error("PERMISSION");
+}
+function alarmDiagnostic(e){
+ const code=e?.code||e?.message||"";
+ if(code==="PERMISSION")return "لم يُمنح إذن الإشعارات للموقع. راجع إعدادات Chrome وإشعارات الهاتف.";
+ if(code==="UNSUPPORTED")return "هذا الجهاز أو الرابط لا يدعم الإشعارات. افتح رابط التطبيق الآمن في Chrome.";
+ if(code==="WORKER")return "تعذر تشغيل خدمة الإشعارات. حدّث التطبيق وأعد فتحه.";
+ if(code==="CONFIG")return "يحتاج الإرسال السحابي إلى مفتاح الويب العام في ملف push-config.js.";
+ if(code==="permission-denied"||code==="firestore/permission-denied")return "رفضت قاعدة البيانات التسجيل. انشر قواعد الإشعارات الجديدة أولاً.";
+ if(code==="OFFLINE")return "يلزم الاتصال بالإنترنت لتسجيل الإرسال السحابي.";
+ return "تعذر إكمال الإشعار. تحقق من الإنترنت وإعدادات خدمة الإشعارات وحاول مجدداً.";
+}
+async function alarmPhoneTest(){
+ if(!alarmScope()){ $("alarmNote").textContent="سجّل الدخول أولاً.";return }
+ if(pushBusy)return;const my=session;pushBusy=true;alarmUi();
  try{
-  const permission=alarmPermission()==="granted"?"granted":await Notification.requestPermission();
-  if(mySession!==session||!alarmScope())return;
-  alarmPrefs.phone=permission==="granted";alarmSavePrefs();
-  $("alarmNote").textContent=alarmPrefs.phone?"تم تفعيل الإشعارات أثناء تشغيل التطبيق.":"لم يتم منح إذن الإشعارات.";
-  await alarmCheck();
- }catch{if(mySession===session)$("alarmNote").textContent="تعذر طلب الإذن. استخدم Chrome أو متصفحاً يدعم الإشعارات."}
+  await alarmGrant();const reg=await alarmWorker();
+  if(my!==session||!alarmScope())return;
+  await reg.showNotification("ETi-Expiry • إشعار تجريبي",{body:"نجح اختبار إشعارات الهاتف. هذا إشعار تجريبي محلي.",icon:new URL("./icon-192.png",location.href).href,tag:"eti-expiry-test",data:{view:"expiry"}});
+  if(my!==session)return;
+  alarmPrefs.phone=true;alarmSavePrefs();$("alarmNote").textContent="تم عرض الإشعار التجريبي المحلي. تحقق من شريط إشعارات الهاتف.";
+ }catch(e){if(my===session)$("alarmNote").textContent=alarmDiagnostic(e)}
+ finally{pushBusy=false;alarmUi()}
+}
+async function alarmTogglePhone(){
+ if(!alarmScope()||pushBusy)return;
+ if(alarmPrefs.phone){alarmPrefs.phone=false;alarmSavePrefs();await pushDisable();$("alarmNote").textContent="تم إيقاف إشعارات الهاتف.";return}
+ await alarmPhoneTest();
+}
+async function pushEnable(interactive=true){
+ if(!alarmScope()||pushBusy)return;
+ const epoch=pushEpoch,my=session,uid=currentUser.uid,branch=isManager()?"all":memberProfile.branch,id=pushDeviceId();
+ pushBusy=true;pushStatus="جارٍ التحقق من الإرسال السحابي...";alarmUi();
+ try{
+  if(interactive)await alarmGrant();else if(alarmPermission()!=="granted")throw new Error("PERMISSION");
+  if(!navigator.onLine)throw new Error("OFFLINE");
+  const reg=await alarmWorker();
+  const [{VAPID_KEY},msg]=await Promise.all([import("./push-config.js"),import(SDK+"firebase-messaging.js")]);
+  if(!/^[A-Za-z0-9_-]{80,110}$/.test(VAPID_KEY))throw new Error("CONFIG");
+  if(!await msg.isSupported())throw new Error("UNSUPPORTED");
+  if(epoch!==pushEpoch||my!==session||!alarmScope())return;
+  const messaging=msg.getMessaging(auth.app);
+  const token=await msg.getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+  if(!token)throw new Error("TOKEN");
+  if(epoch!==pushEpoch||my!==session||!alarmScope())return;
+  const ref=pushDoc(uid,id);
+  const existing=await ff.getDocFromServer(ref).catch(()=>null);
+  if(!existing?.exists()||existing.data().token!==token||existing.data().branch!==branch)await ff.setDoc(ref,{uid,deviceId:id,branch,token,updatedAt:ff.serverTimestamp()});
+  if(epoch!==pushEpoch||my!==session||!alarmScope())return;
+  await pushGate({uid,deviceId:id,branch});
+  if(epoch!==pushEpoch||my!==session||!alarmScope())return;
+  alarmPrefs.phone=true;alarmWrite(alarmAccountKey()+":prefs",{...alarmPrefs,background:true});
+  pushRegistered=true;pushStatus="تم تسجيل الجهاز سحابياً. اختبر الإرسال من السحابة للتأكد من وصوله.";
+  if(!window.etiPushForeground){
+   window.etiPushForeground=true;
+   msg.onMessage(messaging,async payload=>{
+    const d=payload.data;
+    if(!pushRegistered||!alarmScope()||!d||d.uid!==currentUser.uid||d.deviceId!==pushDeviceId())return;
+    if(d.branch!=="all"&&!isManager()&&d.branch!==memberProfile.branch)return;
+    try{const reg=await alarmWorker();await reg.showNotification(d.title||"ETi-Expiry",{body:d.body||"",tag:d.tag||"eti-expiry-reminder",icon:new URL("./icon-192.png",location.href).href,data:{view:"expiry"}})}catch{}
+   });
+  }
+ }catch(e){if(epoch===pushEpoch&&my===session){pushRegistered=false;pushStatus=alarmDiagnostic(e)}}
+ finally{pushBusy=false;alarmUi()}
+}
+async function pushDisable(){
+ if(!alarmScope())return;
+ const uid=currentUser.uid,key=alarmAccountKey()+":prefs";
+ pushBusy=true;pushRegistered=false;alarmWrite(key,{...alarmRead(key,{}),background:false});alarmUi();
+ let localDisabled=false;
+ try{await pushGate(null);localDisabled=true;await Promise.race([ff.deleteDoc(pushDoc(uid)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("OFFLINE")),5000))]);pushStatus="تم إيقاف الإرسال السحابي."}
+ catch{pushStatus=localDisabled?"تم تعطيل العرض على هذا الهاتف؛ تعذر حذف التسجيل السحابي.":"تعذر تأكيد إيقاف الإشعارات. أوقف إذنها في إعدادات الهاتف ثم حاول مجدداً."}
+ finally{pushBusy=false;alarmUi()}
+}
+async function pushCloudTest(){
+ if(!pushRegistered||!alarmScope()||pushBusy)return;
+ try{
+  await ff.updateDoc(pushDoc(currentUser.uid),{testRequested:ff.serverTimestamp()});
+  $("alarmNote").textContent="تم تسجيل طلب الاختبار السحابي. شغّل مهمة الإشعارات في GitHub Actions يدوياً أو انتظر موعدها اليومي.";
+ }catch(e){$("alarmNote").textContent=alarmDiagnostic(e)}
 }
 function alarmPending(counts,delivered){return [1,2,3].filter(level=>counts[level]>0&&!delivered.includes(level))}
 function alarmJobValid(job){return alarmJob===job&&alarmScope()&&session===job.session&&alarmConfirmed&&serverReady&&navigator.onLine&&!busy&&!staffBusy}
@@ -1550,7 +1657,7 @@ async function alarmCheck(){
    sounded=alarmTone(sound.includes(3)?"expired":"near");
    if(sounded)alarmRecordDelivery(key,day,"sound",sound);
   }
-  if(alarmPrefs.phone&&phone.length&&alarmAvailable()&&alarmPermission()==="granted"){
+  if(!pushRegistered&&alarmPrefs.phone&&phone.length&&alarmAvailable()&&alarmPermission()==="granted"){
    const reg=await navigator.serviceWorker.getRegistration();
    if(alarmJobValid(job)&&alarmPrefs.phone&&reg?.active&&reg.showNotification){
     // No product or employee identifiers are exposed on the phone lock screen.
@@ -1573,6 +1680,9 @@ function alarmTick(){
 window.alarmUiReady=true;
 $("alarmSound").addEventListener("click",alarmToggleSound);
 $("alarmPhone").addEventListener("click",alarmTogglePhone);
+$("alarmPhoneTest").addEventListener("click",alarmPhoneTest);
+$("alarmPush").addEventListener("click",()=>pushRegistered?pushDisable():pushEnable());
+$("alarmCloudTest").addEventListener("click",pushCloudTest);
 $("alarmNearTest").addEventListener("click",()=>alarmTest("near"));
 $("alarmExpiredTest").addEventListener("click",()=>alarmTest("expired"));
 window.addEventListener("pointerdown",async()=>{if(alarmScope()&&alarmPrefs.sound&&alarmContext?.state!=="running"){if(await alarmUnlock())alarmCheck()}},{passive:true});
