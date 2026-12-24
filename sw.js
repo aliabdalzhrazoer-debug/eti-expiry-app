@@ -1,12 +1,12 @@
 "use strict";
 const PREFIX="eti-expiry-shell-";
-const CACHE=PREFIX+"shortages-v13";
+const CACHE=PREFIX+"shortages-v14";
 const BASE=self.registration.scope;
 const SDK_BASE="https://www.gstatic.com/firebasejs/13.5.1/";
 const SDK_CACHE="eti-expiry-firebase-sdk-v13.5.1";
 const SDK_FILES=["firebase-app.js","firebase-auth.js","firebase-firestore.js"].map(x=>SDK_BASE+x);
 const INDEX=new URL("index.html",BASE).href;
-const SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","shortage-template.jpg","shortage-font.ttf"].map(x=>new URL(x,BASE).href);
+const SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","shortage-template.jpg","shortage-font.ttf","shortage-kufi.ttf"].map(x=>new URL(x,BASE).href);
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting();const sdk=await caches.open(SDK_CACHE);await Promise.allSettled(SDK_FILES.map(async url=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);let res;try{res=await fetch(url,{mode:"cors",signal:controller.signal})}finally{clearTimeout(timer)};if(res.ok)await sdk.put(url,res)}))})());
 });

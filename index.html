@@ -128,6 +128,7 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
 .report-actions button{min-width:125px}
 /* Daily shortages */
 @font-face{font-family:"ETi Arabic";src:url("./shortage-font.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"ETi Kufi";src:url("./shortage-kufi.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
 .short-launch{width:100%;margin-top:9px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #b69445;background:linear-gradient(135deg,#192c43,#101c2d);box-shadow:none;color:var(--gold);font-size:14px}
 .short-launch .ui-icon{width:23px;height:23px;color:var(--gold)}
 .short-label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:9px 0 5px}
@@ -138,6 +139,7 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
 .short-source{padding:9px 12px;background:#0d1929;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.short-source summary{cursor:pointer;font-size:12px;color:var(--gold);font-weight:700}.short-source p{margin:6px 0 0;font-size:12px;white-space:pre-wrap}
 .short-expiry{display:flex;justify-content:space-between;align-items:center;gap:9px;border:1px solid #b69445;border-radius:10px;padding:9px 12px;margin:12px 0;color:var(--gold);font-size:12px}
 .short-expiry strong{font-variant-numeric:tabular-nums;font-size:17px}.short-image{display:block;width:100%;max-width:520px;height:auto;margin:0 auto 12px;border-radius:12px;background:#e7eaf0}.short-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.short-delete{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 0;border:1px solid #b94b55;background:#39202c;color:#ffbcc3;box-shadow:none;font-weight:800;font-size:13px}.short-delete .ui-icon{width:19px;height:19px}.short-delete:disabled{opacity:.55;cursor:not-allowed}
 #view-shortages [hidden]{display:none!important}
 
 </style>
@@ -211,6 +213,7 @@ button.stat{padding:10px 12px;min-height:89px;display:flex;align-items:center;ga
    <img id="shortImage" class="short-image" alt="صورة تقرير النواقص اليومية">
    <div class="short-nav" id="shortNav" hidden><button type="button" class="secondary" id="shortPrev">السابق</button><strong id="shortPage"></strong><button type="button" class="secondary" id="shortNext">التالي</button></div>
    <div class="actions"><button type="button" class="gold" id="shortDownload">تنزيل JPG</button><button type="button" class="secondary" id="shortShare">مشاركة الصورة</button></div>
+   <button type="button" class="short-delete" id="shortDelete" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> حذف التقرير الآن</button>
   </div>
  </section>
 </section>
@@ -1686,10 +1689,11 @@ function shortCollection(day,branch){return ff.collection(db,"etiExpiryWorkspace
 function shortOwnRef(day,branch){return ff.doc(shortCollection(day,branch),currentUser.uid)}
 function shortReportRef(branch){return ff.doc(db,"etiExpiryWorkspaces",OWNER_UID,"shortageReports",branch)}
 function shortAllowed(){return (isManager()||isEmployee())&&!!db&&!!ff}
-let shortEpoch=0, shortReportEpoch=0,shortOwnEpoch=0,shortGatherEpoch=0,shortState=null,shortImageUrl=null,shortBlob=null,shortPage=0,shortTimer=null,shortPoll=null,shortLiveUnsub=null,shortBusy=false,shortOwnReady=false,shortGatherReady=false,shortOwnDirty=false,shortCombinedDirty=false,shortDay="";
+let shortEpoch=0, shortReportEpoch=0,shortOwnEpoch=0,shortGatherEpoch=0,shortState=null,shortImageUrl=null,shortBlob=null,shortPage=0,shortTimer=null,shortPoll=null,shortLiveUnsub=null,shortReportUnsub=null,shortReportWatching="",shortReportWatchEpoch=0,shortBusy=false,shortRemoving=false,shortOwnReady=false,shortGatherReady=false,shortOwnDirty=false,shortCombinedDirty=false,shortDay="";
 function shortClearImage(){if(shortImageUrl){URL.revokeObjectURL(shortImageUrl);shortImageUrl=null}shortBlob=null;$("shortImage").removeAttribute("src");$("shortReportBody").hidden=true;}
-function shortForgetReport(message=""){shortState=null;shortPage=0;shortClearImage();$("shortReportMsg").textContent=message;}
+function shortForgetReport(message=""){shortState=null;shortPage=0;shortClearImage();$("shortReportMsg").textContent=message;$("shortDelete").disabled=true;}
 function shortReset(){
+ shortStopReportWatch();shortRemoving=false;
  if(shortLiveUnsub){shortLiveUnsub();shortLiveUnsub=null}
  $("shortText").disabled=$("shortCombined").disabled=false;
  shortEpoch++;shortReportEpoch++;shortOwnEpoch++;shortGatherEpoch++;clearInterval(shortTimer);clearInterval(shortPoll);shortTimer=shortPoll=null;shortBusy=false;shortOwnReady=shortGatherReady=shortOwnDirty=shortCombinedDirty=false;shortDay="";
@@ -1697,7 +1701,7 @@ function shortReset(){
  for(const id of ["shortSendMsg","shortGatherMsg","shortPublishMsg","shortSources","shortCombinedCount","shortCount"])$(id).textContent="";
  $("shortSend").disabled=$("shortPublish").disabled=$("shortGather").disabled=false;$("shortBranch").disabled=false;$("shortManager").hidden=true;shortControls();
 }
-function shortControls(){const online=shortAllowed()&&navigator.onLine; $("shortSend").disabled=!online||shortBusy||!shortOwnReady;$("shortPublish").disabled=!online||shortBusy||!isManager()||!shortGatherReady||!shortItems($("shortCombined").value).length;$("shortGather").disabled=!online||shortBusy; $("shortBranch").disabled=shortBusy||isEmployee(); }
+function shortControls(){const online=shortAllowed()&&navigator.onLine;$("shortDelete").hidden=!isManager();$("shortDelete").disabled=!online||!isManager()||!shortState||shortRemoving||shortBusy;$("shortReportBranch").disabled=shortRemoving; $("shortSend").disabled=!online||shortBusy||!shortOwnReady;$("shortPublish").disabled=!online||shortBusy||!isManager()||!shortGatherReady||!shortItems($("shortCombined").value).length;$("shortGather").disabled=!online||shortBusy; $("shortBranch").disabled=shortBusy||isEmployee(); }
 function shortCounts(){const n=shortItems($("shortText").value).length,m=shortItems($("shortCombined").value).length;$("shortCount").textContent=n+" صنف";$("shortCombinedCount").textContent=m+" صنف • "+Math.ceil(m/SHORT_PAGE)+" صورة";shortControls()}
 function shortError(e){if(e?.code==="permission-denied"||e?.code==="firestore/permission-denied")return "رفض الخادم العملية. تأكد من نشر قواعد النواقص الجديدة.";return "تعذر الاتصال بالسحابة. تحقق من الإنترنت ثم حاول مجدداً."}
 function shortContext(){return shortAllowed()&&activeView==="shortages"}
@@ -1781,39 +1785,86 @@ function shortTemplate(){if(!shortTemplatePromise)shortTemplatePromise=new Promi
 function shortCanvas(report,index,template){
  const items=report.items.slice(index*SHORT_PAGE,(index+1)*SHORT_PAGE),W=1086,top=628,foot=398;
  const canvas=document.createElement("canvas");canvas.width=W;canvas.height=100;let c=canvas.getContext("2d");
- c.font='bold 36px "ETi Arabic", "Noto Sans Arabic", Arial, sans-serif';
- function wrapName(name){
+ const kufiFont='"ETi Kufi", "ETi Arabic", Arial, sans-serif',normalFont='"ETi Arabic", Arial, sans-serif';
+ c.font='bold 42px '+kufiFont;
+ function wrapName(name,font){
+  c.font="bold 42px "+font;
   const result=[];let line="";
   for(const word of String(name).split(/\s+/)){
    if(c.measureText(word).width>800){if(line){result.push(line);line=""}let part="";for(const ch of Array.from(word)){if(part&&c.measureText(part+ch).width>800){result.push(part);part=""}part+=ch}line=part;continue}
    const next=line?line+" "+word:word;if(line&&c.measureText(next).width>800){result.push(line);line=word}else line=next
   }if(line)result.push(line);return result.length?result:[""]
  }
- const rows=items.map(item=>{const lines=wrapName(item);return {lines,h:Math.max(58,lines.length*49+12)}});
+ const rows=items.map(item=>{const font=/^[\u0600-\u06ff0-9\s]+$/.test(item)?kufiFont:normalFont;const lines=wrapName(item,font);return {lines,font,h:Math.max(68,lines.length*58+16)}});
  const end=top+rows.reduce((sum,r)=>sum+r.h,0),H=end+foot;
  canvas.height=H;c=canvas.getContext("2d");
  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
- function text(t,x,y,size,color,bold=true,align="center",maxWidth){c.font="bold "+size+'px "ETi Arabic", "Noto Sans Arabic", Arial, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.direction=/[\u0600-\u06ff]/.test(t)?"rtl":"ltr";if(maxWidth)c.fillText(t,x,y,maxWidth);else c.fillText(t,x,y)}
+ function text(t,x,y,size,color,bold=true,align="center",maxWidth,font=kufiFont){c.font="bold "+size+"px "+font;c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.direction=/[\u0600-\u06ff]/.test(t)?"rtl":"ltr";if(maxWidth)c.fillText(t,x,y,maxWidth);else c.fillText(t,x,y)}
  rect(0,0,W,H,"#ffffff");
  c.drawImage(template,0,0,W,628,0,0,W,628);
  if(report.branch!=="الكرخ"){const g=c.createLinearGradient(455,0,811,0);g.addColorStop(0,"#ffc72d");g.addColorStop(1,"#ffcf38");rect(443,463,360,65,g);text("مخزن "+report.branch,622,496,53,"#061525",true,"center",350)}
- let y=top;for(let i=0;i<rows.length;i++){const {lines,h}=rows[i];rect(45,y,859,h,i%2?"#d8e0eb":"#f9fafc");rect(905,y,134,h,i%2?"#f8c52b":"#ffe187");rect(904,y,3,h,"#d4a52a");text(String(index*SHORT_PAGE+i+1),974,y+h/2,33,"#101820");for(let j=0;j<lines.length;j++)text(lines[j],475,y+h/2+(j-(lines.length-1)/2)*49,36,"#0e1724",true,"center",815);y+=h}
+ let y=top;for(let i=0;i<rows.length;i++){const {lines,h,font}=rows[i];rect(45,y,859,h,i%2?"#d8e0eb":"#f9fafc");rect(905,y,134,h,i%2?"#f8c52b":"#ffe187");rect(904,y,3,h,"#d4a52a");text(String(index*SHORT_PAGE+i+1),974,y+h/2,36,"#101820");for(let j=0;j<lines.length;j++)text(lines[j],475,y+h/2+(j-(lines.length-1)/2)*58,42,"#0e1724",true,"center",815,font);y+=h}
  c.strokeStyle="#d0a02b";c.lineWidth=5;c.strokeRect(44,top-2,997,end-top+3);
  c.drawImage(template,0,1055,W,218,0,end+3,W,218);
- const fy=end+218;const g=c.createLinearGradient(0,fy,0,H);g.addColorStop(0,"#0b213c");g.addColorStop(1,"#051224");rect(0,fy,W,H-fy,g);rect(0,fy, W,5,"#eabb3d");rect(541,fy+21,4,95,"#eabb3d");text("إعداد:",260,fy+40,26,"#f9d66b");text("علي الساعدي",260,fy+83,33,"white");text("التاريخ:",812,fy+40,26,"#f9d66b");text(report.day,812,fy+83,32,"white");
+ const fy=end+218;const g=c.createLinearGradient(0,fy,0,H);g.addColorStop(0,"#0b213c");g.addColorStop(1,"#051224");rect(0,fy,W,H-fy,g);rect(0,fy, W,5,"#eabb3d");rect(541,fy+21,4,95,"#eabb3d");text("إعداد:",260,fy+40,27,"#f9d66b",true,"center",undefined,normalFont);text("علي الساعدي",260,fy+88,34,"white");text("التاريخ:",812,fy+40,27,"#f9d66b",true,"center",undefined,normalFont);text(report.day,812,fy+88,32,"white",true,"center",undefined,normalFont);
  text("صفحة "+(index+1)+" من "+Math.ceil(report.items.length/SHORT_PAGE),W/2,fy+148,22,"#f9d66b",false);return canvas;
 }
 function shortBlobOf(canvas){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("JPG")),"image/jpeg",0.93))}
 async function shortRenderPage(){
  const state=shortState,index=shortPage,epoch=shortReportEpoch;if(!state)return;shortClearImage();
- try{const template=await shortTemplate();if(document.fonts)await document.fonts.load('bold 36px "ETi Arabic"',"النواقص اليومية");const blob=await shortBlobOf(shortCanvas(state,index,template));if(epoch!==shortReportEpoch||state!==shortState||index!==shortPage||!shortContext()||Date.now()>=state.until||!navigator.onLine)return;
-  shortBlob=blob;shortImageUrl=URL.createObjectURL(blob);$("shortImage").src=shortImageUrl;$("shortReportBody").hidden=false;
+ try{const template=await shortTemplate();if(document.fonts)await Promise.all([document.fonts.load('bold 42px "ETi Kufi"',"النواقص اليومية"),document.fonts.load('bold 42px "ETi Arabic"',"النواقص اليومية")]);const blob=await shortBlobOf(shortCanvas(state,index,template));if(epoch!==shortReportEpoch||state!==shortState||index!==shortPage||!shortContext()||Date.now()>=state.until||!navigator.onLine)return;
+  shortBlob=blob;shortImageUrl=URL.createObjectURL(blob);$("shortImage").src=shortImageUrl;$("shortReportBody").hidden=false;shortControls();
   const pages=Math.ceil(state.items.length/SHORT_PAGE);$("shortNav").hidden=pages===1;$("shortPage").textContent=(index+1)+" / "+pages;$("shortPrev").disabled=index===0;$("shortNext").disabled=index===pages-1;shortTick();
  }catch(e){if(epoch===shortReportEpoch&&state===shortState&&shortContext())$("shortReportMsg").textContent="تعذر إنشاء صورة التقرير. اضغط تحديث."}
+}
+function shortStopReportWatch(){
+ shortReportWatchEpoch++;if(shortReportUnsub){shortReportUnsub();shortReportUnsub=null}shortReportWatching="";
+}
+function shortWatchReport(branch){
+ if(!shortContext()||!navigator.onLine)return;
+ if(shortReportUnsub&&shortReportWatching===branch)return;
+ shortStopReportWatch();shortReportWatching=branch;
+ const generation=shortReportWatchEpoch,mySession=session;
+ shortReportUnsub=ff.onSnapshot(shortReportRef(branch),{includeMetadataChanges:true},snap=>{
+  if(generation!==shortReportWatchEpoch||mySession!==session||!shortContext()||$("shortReportBranch").value!==branch||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+  if(!snap.exists()){shortReportEpoch++;shortForgetReport("لا يوجد تقرير منشور لهذا المخزن حالياً.");return}
+  const at=snap.data().publishedAt?.toMillis();
+  if(!shortState||shortState.branch!==branch||shortState.at!==at)shortFetchReport(true);
+ },()=>{
+  if(generation!==shortReportWatchEpoch||mySession!==session||!shortContext())return;
+  shortStopReportWatch();shortReportEpoch++;shortForgetReport("لا يوجد تقرير ساري أو تعذر الاتصال بالخادم.");
+ });
+}
+async function shortDeleteReport(){
+ if(!isManager()||!shortContext()||!navigator.onLine||shortBusy||shortRemoving||!shortState)return;
+ const state=shortState,ref=shortReportRef(state.branch),epoch=shortEpoch,mySession=session;
+ if(!confirm("حذف تقرير مخزن "+state.branch+" المنشور الآن من جميع الحسابات؟ لن تُحذف قوائم نواقص الموظفين أو بيانات الجرد."))return;
+ shortRemoving=true;shortBusy=true;shortControls();$("shortReportMsg").textContent="جارٍ حذف التقرير...";
+ try{
+  await ff.runTransaction(db,async tx=>{
+   const snap=await tx.get(ref);
+   if(!snap.exists())return;
+   if(snap.data().publishedAt?.toMillis()!==state.at)throw Error("SHORT_REPORT_CHANGED");
+   tx.delete(ref);
+  });
+  if(epoch!==shortEpoch||mySession!==session||!shortContext())return;
+  if(!shortState||shortState.at===state.at&&shortState.branch===state.branch){shortReportEpoch++;shortForgetReport("تم حذف التقرير المنشور لجميع الموظفين.")}
+  toast("تم حذف التقرير.");
+  // Confirm the current server state, including any subsequent manager publication.
+  shortFetchReport(true);
+ }catch(e){
+  if(epoch===shortEpoch&&mySession===session&&shortContext()){
+   toast(e?.message==="SHORT_REPORT_CHANGED"?"تم تحديث التقرير من جهاز آخر؛ لم يُحذف الإصدار الجديد.":shortError(e));
+   shortFetchReport(true);
+  }
+ }finally{
+  if(epoch===shortEpoch&&mySession===session&&shortContext()){shortRemoving=false;shortBusy=false;shortControls()}
+ }
 }
 async function shortFetchReport(silent=false){
  if(!shortContext())return;
  const epoch=++shortReportEpoch,mySession=session,branch=$("shortReportBranch").value;
+ shortWatchReport(branch);
  if(!silent){shortForgetReport("جارٍ التحقق من التقرير...")}
  if(!navigator.onLine){shortForgetReport("يلزم الاتصال بالإنترنت لعرض التقرير.");return}
  try{const snap=await ff.getDocFromServer(shortReportRef(branch));if(epoch!==shortReportEpoch||mySession!==session||!shortContext())return false;
@@ -1825,9 +1876,9 @@ async function shortFetchReport(silent=false){
  }catch(e){if(epoch===shortReportEpoch&&mySession===session&&shortContext()){shortForgetReport(e?.code==="permission-denied"?"لا يوجد تقرير ساري، أو لم تُفعّل قواعد النواقص الجديدة.":"تعذر التحقق من التقرير عبر السحابة.");}return false}
 }
 async function shortExport(share=false){
- const state=shortState,index=shortPage,blob=shortBlob;if(!state||!blob||!shortContext()||!navigator.onLine||Date.now()>=state.until)return;
+ const state=shortState,index=shortPage,blob=shortBlob;if(shortRemoving||!state||!blob||!shortContext()||!navigator.onLine||Date.now()>=state.until)return;
  // Recheck access at the server before releasing a downloadable image.
- try{const snap=await ff.getDocFromServer(shortReportRef(state.branch));if(!snap.exists()||snap.data().publishedAt?.toMillis()!==state.at||shortState!==state||shortPage!==index||!shortContext()||Date.now()>=state.until){shortFetchReport();return}
+ try{const snap=await ff.getDocFromServer(shortReportRef(state.branch));if(!snap.exists()||snap.data().publishedAt?.toMillis()!==state.at||shortState!==state||shortPage!==index||shortRemoving||!shortContext()||Date.now()>=state.until){shortFetchReport();return}
   const name="ETi-Shortages-"+state.branch+"-"+state.day+"-"+(index+1)+".jpg";
   if(share&&navigator.share&&typeof File==="function"){const file=new File([blob],name,{type:"image/jpeg"});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:"النواقص اليومية"});return}catch(e){if(e.name==="AbortError")return}}}
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -1840,7 +1891,7 @@ $("shortBranch").addEventListener("change",()=>{if(shortBusy)return;const old=$(
 $("shortReportBranch").addEventListener("change",()=>shortFetchReport());$("shortRefreshReport").addEventListener("click",()=>shortFetchReport());
 $("shortPrev").addEventListener("click",()=>{if(shortState&&shortPage>0){shortPage--;shortRenderPage()}});
 $("shortNext").addEventListener("click",()=>{if(shortState&&shortPage+1<Math.ceil(shortState.items.length/SHORT_PAGE)){shortPage++;shortRenderPage()}});
-$("shortDownload").addEventListener("click",()=>shortExport(false));$("shortShare").addEventListener("click",()=>shortExport(true));
+$("shortDelete").addEventListener("click",shortDeleteReport);$("shortDownload").addEventListener("click",()=>shortExport(false));$("shortShare").addEventListener("click",()=>shortExport(true));
 document.addEventListener("visibilitychange",()=>{if(shortContext()&&document.visibilityState==="visible"){shortTick();shortFetchReport(true)}});
 window.addEventListener("offline",()=>{if(shortContext()){shortReportEpoch++;shortForgetReport("يلزم الاتصال بالإنترنت لعرض التقرير.");shortControls()}});
 
